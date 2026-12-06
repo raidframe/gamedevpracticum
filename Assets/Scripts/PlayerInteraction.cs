@@ -24,12 +24,23 @@ namespace ComputerRepairKiosk
         private static readonly Color BlockedColor = new Color(.98f, .75f, .48f);
         private bool ControlsActive => Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
         internal bool DiagnosticsOpen => diagnosticPanel != null && diagnosticPanel.IsOpen;
-        internal bool ShowRepairObjective => isActiveAndEnabled && ControlsActive && !DiagnosticsOpen &&
+        internal bool DialogueOpen { get; private set; }
+        internal bool CanStartDialogue => isActiveAndEnabled && !DiagnosticsOpen && !DialogueOpen &&
+            grabber != null && grabber.HeldPart == null;
+        internal bool ShowRepairObjective => isActiveAndEnabled && ControlsActive && !DiagnosticsOpen && !DialogueOpen &&
             grabber != null && viewCamera != null && !grabber.IsInspecting;
+
+        internal void SetDialogueOpen(bool open)
+        {
+            DialogueOpen = open;
+            wasActive = false;
+            ClearTarget();
+        }
 
         private void LateUpdate()
         {
             ClearTarget();
+            if (DialogueOpen) return;
             var keyboard = Keyboard.current;
             bool escapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             if (DiagnosticsOpen)
@@ -194,7 +205,8 @@ namespace ComputerRepairKiosk
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || DiagnosticsOpen || !ControlsActive || grabber == null || viewCamera == null) return;
+            if (Event.current.type != EventType.Repaint || DiagnosticsOpen || DialogueOpen ||
+                !ControlsActive || grabber == null || viewCamera == null) return;
             var feedback = GetFeedback();
             Color previous = GUI.color;
             if (!grabber.IsInspecting)

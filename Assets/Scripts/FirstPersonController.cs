@@ -51,7 +51,8 @@ namespace ComputerRepairKiosk
 
         private void Update()
         {
-            if ((grabber != null && grabber.IsInspecting) || (interaction != null && interaction.DiagnosticsOpen)) return;
+            if ((grabber != null && grabber.IsInspecting) ||
+                (interaction != null && (interaction.DiagnosticsOpen || interaction.DialogueOpen))) return;
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 SetCursorCaptured(false);
@@ -82,6 +83,14 @@ namespace ComputerRepairKiosk
         {
             if (!focused)
                 SetCursorCaptured(false);
+        }
+
+        internal void SetViewRotation(Quaternion rotation)
+        {
+            Vector3 angles = rotation.eulerAngles;
+            transform.rotation = Quaternion.Euler(0f, angles.y, 0f);
+            pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, angles.x), -pitchLimit, pitchLimit);
+            cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
         private void OnDisable()

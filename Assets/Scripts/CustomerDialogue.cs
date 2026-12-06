@@ -1,0 +1,185 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace ComputerRepairKiosk
+{
+    [DefaultExecutionOrder(-10)]
+    public sealed class CustomerDialogue : MonoBehaviour
+    {
+        [SerializeField] private FirstPersonController player;
+        [SerializeField] private PlayerInteraction interaction;
+        [SerializeField] private Camera viewCamera;
+        [SerializeField] private Transform displayPoint;
+        [SerializeField] private SpriteRenderer portrait;
+        [SerializeField, Min(0f)] private float cameraTurnSeconds = .45f;
+
+        [Header("Shared dialogue UI")]
+        [SerializeField] private RectTransform bubble;
+        [SerializeField] private TMP_Text speaker;
+        [SerializeField] private TMP_Text dialogue;
+        [SerializeField] private TMP_Text continueHint;
+
+        [Header("Play Mode test")]
+        [SerializeField] private CustomerDialogueData testCustomer;
+        [SerializeField] private Key testKey = Key.F8;
+        [SerializeField] private UnityEvent<CustomerDialogueData> onDialogueCompleted = new();
+
+        private CustomerDialogueData currentCustomer;
+        private int lineIndex;
+        private int startedFrame;
+        private float turnElapsed;
+        private Quaternion turnStart;
+        private Quaternion turnTarget;
+        private RectTransform canvasRect;
+        private float preferredBubbleWidth;
+
+        private void Awake()
+        {
+            canvasRect = bubble != null ? bubble.parent as RectTransform : null;
+            if (player == null || interaction == null || viewCamera == null || displayPoint == null ||
+                portrait == null || canvasRect == null || speaker == null || dialogue == null || continueHint == null)
+            {
+                Debug.LogError("Assign the player, customer display, and shared bubble references.", this);
+                enabled = false;
+                return;
+            }
+
+            preferredBubbleWidth = bubble.rect.width;
+            portrait.enabled = false;
+            bubble.gameObject.SetActive(false);
+        }
+
+        [ContextMenu("Start Test Dialogue")]
+        private void StartTestDialogue()
+        {
+            if (Application.isPlaying) StartDialogue(testCustomer);
+        }
+
+        public void StartDialogue(CustomerDialogueData customer)
+        {
+            if (!isActiveAndEnabled || !player.isActiveAndEnabled || !interaction.CanStartDialogue ||
+                customer == null || customer.Portrait == null || customer.LineCount == 0) return;
+
+            interaction.SetDialogueOpen(true);
+            currentCustomer = customer;
+            lineIndex = 0;
+            startedFrame = Time.frameCount;
+
+            Vector3 position = displayPoint.TransformPoint(customer.PortraitOffset);
+            Vector3 awayFromPlayer = Vector3.ProjectOnPlane(position - viewCamera.transform.position, Vector3.up);
+            // The sprite's front is local -Z. Limit the turn so it stays behind the window frame.
+            float yaw = Vector3.SignedAngle(-displayPoint.forward, awayFromPlayer, Vector3.up);
+            Quaternion facing = Quaternion.AngleAxis(Mathf.Clamp(yaw, -45f, 45f), Vector3.up)
+                * displayPoint.rotation * Quaternion.Euler(0f, 180f, 0f);
+            portrait.transform.SetPositionAndRotation(position, facing * Quaternion.Euler(customer.PortraitRotation));
+            portrait.enabled = true;
+
+            Vector3 aimPoint = displayPoint.TransformPoint(customer.PortraitOffset + Vector3.up * (customer.PortraitHeight * .8f));
+            turnStart = viewCamera.transform.rotation;
+            turnTarget = Quaternion.LookRotation(aimPoint - viewCamera.transform.position, Vector3.up);
+            turnElapsed = 0f;
+            if (cameraTurnSeconds <= 0f) player.SetViewRotation(turnTarget);
+
+            speaker.text = customer.CharacterName;
+            speaker.gameObject.SetActive(!string.IsNullOrWhiteSpace(speaker.text));
+            bubble.gameObject.SetActive(true);
+            ShowLine();
+            PositionBubble();
+        }
+
+        private void LateUpdate()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (currentCustomer == null)
+            {
+                if (Application.isFocused && keyboard != null && testKey != Key.None && keyboard[testKey].wasPressedThisFrame)
+                    StartTestDialogue();
+                return;
+            }
+
+            if (!player.isActiveAndEnabled || !interaction.isActiveAndEnabled ||
+                (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
+            {
+                EndDialogue(false);
+                return;
+            }
+
+            if (turnElapsed < cameraTurnSeconds)
+            {
+                turnElapsed += Time.unscaledDeltaTime;
+                float progress = Mathf.SmoothStep(0f, 1f, turnElapsed / cameraTurnSeconds);
+                player.SetViewRotation(Quaternion.Slerp(turnStart, turnTarget, progress));
+            }
+
+            bool advance = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
+                (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+            if (advance && Time.frameCount != startedFrame)
+            {
+                lineIndex++;
+                if (lineIndex == currentCustomer.LineCount)
+                {
+                    EndDialogue(true);
+                    return;
+                }
+                ShowLine();
+            }
+
+            PositionBubble();
+        }
+
+        private void ShowLine()
+        {
+            var line = currentCustomer.GetLine(lineIndex);
+            portrait.sprite = line.Expression != null ? line.Expression : currentCustomer.Portrait;
+            portrait.transform.localScale = Vector3.one * (currentCustomer.PortraitHeight / portrait.sprite.bounds.size.y);
+            dialogue.text = line.Text;
+            continueHint.text = lineIndex + 1 < currentCustomer.LineCount ? "E / Click   Next" : "E / Click   Finish";
+            LayoutRebuilder.ForceRebuildLayoutImmediate(bubble);
+        }
+
+        private void PositionBubble()
+        {
+            const float margin = 12f;
+            Rect canvas = canvasRect.rect;
+            float width = Mathf.Max(1f, Mathf.Min(preferredBubbleWidth, canvas.width - 2f * margin));
+            if (!Mathf.Approximately(width, bubble.rect.width))
+            {
+                bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(bubble);
+            }
+
+            Vector3 screenPoint = viewCamera.WorldToScreenPoint(displayPoint.TransformPoint(currentCustomer.BubbleOffset));
+            bool visible = screenPoint.z > viewCamera.nearClipPlane;
+            if (bubble.gameObject.activeSelf != visible) bubble.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 position);
+            float inset = width * .5f + margin;
+            position.x = Mathf.Clamp(position.x, canvas.xMin + inset, canvas.xMax - inset);
+            position.y = Mathf.Clamp(position.y, canvas.yMin + margin, Mathf.Max(canvas.yMin + margin, canvas.yMax - bubble.rect.height - margin));
+            bubble.anchoredPosition = position - canvas.center;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) EndDialogue(false);
+        }
+
+        private void OnDisable() => EndDialogue(false);
+
+        private void EndDialogue(bool completed)
+        {
+            if (currentCustomer == null) return;
+
+            CustomerDialogueData customer = currentCustomer;
+            currentCustomer = null;
+            portrait.enabled = false;
+            bubble.gameObject.SetActive(false);
+            if (interaction != null) interaction.SetDialogueOpen(false);
+            if (completed) onDialogueCompleted.Invoke(customer);
+        }
+    }
+}
