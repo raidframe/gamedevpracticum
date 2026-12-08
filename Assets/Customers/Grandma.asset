@@ -14,12 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
   characterName: Grandma
   portrait: {fileID: 21300000, guid: 025423c7b7db06b4ea4251909b5362c3, type: 3}
-  lines:
+  introductoryLines:
   - text: Hello, dear. My computer stopped working a few days ago.
     expression: {fileID: 0}
   - text: And around the same time, my cat disappeared. Very strange, isn't it?
     expression: {fileID: 0}
   - text: Anyway, could you take a look at the computer for me?
+    expression: {fileID: 0}
+  completionLines:
+  - text: Oh, it starts again! Thank you, dear.
+    expression: {fileID: 0}
+  - text: Now I can print those missing-cat posters.
     expression: {fileID: 0}
   portraitOffset: {x: 0.65, y: 0, z: 0}
   portraitHeight: 2

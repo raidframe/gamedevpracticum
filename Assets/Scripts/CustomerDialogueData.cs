@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ComputerRepairKiosk
 {
@@ -8,7 +9,11 @@ namespace ComputerRepairKiosk
     {
         [SerializeField] private string characterName;
         [SerializeField] private Sprite portrait;
-        [SerializeField] private DialogueLine[] lines = Array.Empty<DialogueLine>();
+
+        [Header("Dialogue")]
+        [SerializeField, FormerlySerializedAs("lines")]
+        private DialogueLine[] introductoryLines = Array.Empty<DialogueLine>();
+        [SerializeField] private DialogueLine[] completionLines = Array.Empty<DialogueLine>();
 
         [Header("Placement relative to CustomerDisplayPoint")]
         [SerializeField] private Vector3 portraitOffset;
@@ -22,14 +27,16 @@ namespace ComputerRepairKiosk
 
         public string CharacterName => characterName;
         public Sprite Portrait => portrait;
-        public int LineCount => lines.Length;
+        public int LineCount => introductoryLines.Length;
+        public int CompletionLineCount => completionLines.Length;
         public Vector3 PortraitOffset => portraitOffset;
         public float PortraitHeight => portraitHeight;
         public Vector3 PortraitRotation => portraitRotation;
         public Vector3 BubbleOffset => bubbleOffset;
         public string RepairScenarioId => repairScenarioId;
 
-        public DialogueLine GetLine(int index) => lines[index];
+        public DialogueLine GetLine(int index) => introductoryLines[index];
+        public DialogueLine GetCompletionLine(int index) => completionLines[index];
 
         [Serializable]
         public struct DialogueLine
