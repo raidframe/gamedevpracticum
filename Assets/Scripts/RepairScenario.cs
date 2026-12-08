@@ -16,6 +16,7 @@ namespace ComputerRepairKiosk
         private int scenarioIndex;
         [SerializeField] private RepairSetup[] scenarios = System.Array.Empty<RepairSetup>();
         [SerializeField] private UnityEvent<CustomerDialogueData> onCustomerRepairSucceeded = new();
+        [SerializeField] private UnityEvent<CustomerDialogueData> onCustomerJobCompleted = new();
         private RepairSetup activeSetup;
         private RepairSetup customerSetup;
         private CustomerDialogueData repairCustomer;
@@ -100,6 +101,17 @@ namespace ComputerRepairKiosk
             customerSetup = setup;
             repairCustomer = customer;
             IsJobRepaired = false;
+            IsJobCompleted = false;
+        }
+
+        // UnityEvent listener for the final line of the returning customer's dialogue.
+        public void CompleteCustomerJob(CustomerDialogueData customer)
+        {
+            if (!Application.isPlaying || customer == null || customer != repairCustomer ||
+                !IsJobRepaired || IsJobCompleted) return;
+
+            IsJobCompleted = true;
+            onCustomerJobCompleted.Invoke(customer);
         }
 
         private RepairSetup FindSetup(string scenarioId)
@@ -220,6 +232,7 @@ namespace ComputerRepairKiosk
         public bool HasTestResult { get; private set; }
         public bool IsComplete { get; private set; }
         public bool IsJobRepaired { get; private set; }
+        public bool IsJobCompleted { get; private set; }
         public string ResultMessage { get; private set; } = "";
 
         public void TestComputer()

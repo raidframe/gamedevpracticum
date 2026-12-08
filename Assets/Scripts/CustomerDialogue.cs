@@ -27,7 +27,11 @@ namespace ComputerRepairKiosk
         [Header("Play Mode test")]
         [SerializeField] private CustomerDialogueData testCustomer;
         [SerializeField] private Key testKey = Key.F8;
+
+        [Header("Dialogue Events")]
+        [Tooltip("Invoked when the introductory dialogue finishes.")]
         [SerializeField] private UnityEvent<CustomerDialogueData> onDialogueCompleted = new();
+        [SerializeField] private UnityEvent<CustomerDialogueData> onCompletionDialogueFinished = new();
 
         private CustomerDialogueData currentCustomer;
         private CustomerDialogueData returningCustomer;
@@ -249,7 +253,8 @@ namespace ComputerRepairKiosk
             if (interaction != null) interaction.SetDialogueOpen(false);
             if (!completed) return;
             if (Application.isFocused) FirstPersonController.SetCursorCaptured(true);
-            if (!wasCompletion) onDialogueCompleted.Invoke(customer);
+            if (wasCompletion) onCompletionDialogueFinished.Invoke(customer);
+            else onDialogueCompleted.Invoke(customer);
         }
     }
 }
