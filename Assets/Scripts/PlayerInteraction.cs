@@ -8,11 +8,13 @@ namespace ComputerRepairKiosk
     {
         [SerializeField] private Camera viewCamera;
         [SerializeField] private PhysicsGrabber grabber;
+        [SerializeField] private CustomerDialogue customerDialogue;
         [SerializeField, Min(0.1f)] private float interactionDistance = 2f;
         [SerializeField] private LayerMask raycastLayers = Physics.DefaultRaycastLayers;
         private PhysicalPart targetPart;
         private PartSocket targetSocket;
         private RepairScenario targetTestStation;
+        private bool targetReturningCustomer;
         private PcDiagnosticPanel diagnosticPanel;
         private Collider targetCollider;
         private GUIStyle promptStyle;
@@ -82,6 +84,7 @@ namespace ComputerRepairKiosk
                     }
                     else grabber.Drop(false);
                 }
+                else if (targetReturningCustomer) customerDialogue.StartCompletionDialogue();
                 else if (targetTestStation != null) OpenDiagnostics(targetTestStation);
                 else if (targetPart != null && grabber.TryPickUp(targetPart)) ClearTarget();
             }
@@ -97,6 +100,12 @@ namespace ComputerRepairKiosk
             foreach (var hit in hits)
             {
                 if (hit.collider.transform.IsChildOf(transform.root)) continue;
+                if (customerDialogue != null && customerDialogue.CanTalkAt(hit.collider))
+                {
+                    targetReturningCustomer = true;
+                    break;
+                }
+
                 var part = hit.collider.GetComponentInParent<PhysicalPart>();
                 if (part != null && part == grabber.HeldPart) continue;
                 var socket = hit.collider.GetComponentInParent<PartSocket>();
@@ -142,6 +151,7 @@ namespace ComputerRepairKiosk
                 return (dropAction, "", Color.white, false);
             }
 
+            if (targetReturningCustomer) return ("[E] Talk", "", ReadyColor, false);
             if (targetTestStation != null) return ("[E] Test PC", "", ReadyColor, false);
             if (targetPart != null)
             {
@@ -199,6 +209,7 @@ namespace ComputerRepairKiosk
             targetPart = null;
             targetSocket = null;
             targetTestStation = null;
+            targetReturningCustomer = false;
             targetCollider = null;
         }
 
