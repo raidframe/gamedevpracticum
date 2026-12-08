@@ -101,15 +101,28 @@ namespace ComputerRepairKiosk
             RestoreRemovalCollisions(true);
         }
 
-        internal void PlaceLooseAtStart(Transform spot)
+        internal void UnseatForSetup()
         {
+            if (Socket == null) return;
+            Socket.Detach(this);
+            Socket = null;
             transform.SetParent(null, true);
-            transform.SetPositionAndRotation(spot.position, spot.rotation);
-            Body.position = spot.position;
-            Body.rotation = spot.rotation;
+        }
+
+        internal void PlaceLooseForSetup(Transform parent, Vector3 localPosition, Quaternion localRotation)
+        {
+            UnseatForSetup();
+            transform.SetParent(parent, true);
+            transform.SetLocalPositionAndRotation(localPosition, localRotation);
+            Body.position = transform.position;
+            Body.rotation = transform.rotation;
             Body.isKinematic = false;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Body.useGravity = true;
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+            RestorePlayerCollisions();
+            RestoreRemovalCollisions(true);
         }
 
         private void RestoreRemovalCollisions(bool force = false)

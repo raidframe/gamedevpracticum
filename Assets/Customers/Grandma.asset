@@ -25,4 +25,4 @@ MonoBehaviour:
   portraitHeight: 2
   portraitRotation: {x: 0, y: 0, z: 0}
   bubbleOffset: {x: 0.65, y: 2.13, z: 0}
-  repairScenarioId: 
+  repairScenarioId: faulty-ram

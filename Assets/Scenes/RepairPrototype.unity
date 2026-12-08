@@ -699,7 +699,8 @@ MonoBehaviour:
   - {fileID: 117276262}
   scenarioIndex: 1
   scenarios:
-  - name: Replace faulty RAM
+  - scenarioId: faulty-ram
+    name: Replace faulty RAM
     instructions: 'Use the spare RAM on the workbench.
 
       Reassemble the PC and
@@ -708,7 +709,7 @@ MonoBehaviour:
     - socket: {fileID: 1183826427}
       state: 0
       workbenchSpot: {fileID: 0}
-      spare: {fileID: 0}
+      spare: {fileID: 753754000}
     objectiveSteps:
     - description: Remove faulty RAM 1
       completionCondition: 0
@@ -719,7 +720,8 @@ MonoBehaviour:
     - description: Pass PC diagnostics
       completionCondition: 2
       socket: {fileID: 0}
-  - name: Replace faulty GPU
+  - scenarioId: faulty-gpu
+    name: Replace faulty GPU
     instructions: 'Use the spare GPU on the workbench.
 
       Reassemble the PC and
@@ -739,7 +741,8 @@ MonoBehaviour:
     - description: Pass PC diagnostics
       completionCondition: 2
       socket: {fileID: 0}
-  - name: Replace faulty CPU
+  - scenarioId: faulty-cpu
+    name: Replace faulty CPU
     instructions: 'Remove the cooler and use the spare CPU on the workbench.
 
       Reassemble
@@ -759,7 +762,8 @@ MonoBehaviour:
     - description: Pass PC diagnostics
       completionCondition: 2
       socket: {fileID: 0}
-  - name: Install the missing GPU
+  - scenarioId: missing-gpu
+    name: Install the missing GPU
     instructions: 'Install the GPU from the workbench.
 
       Reassemble the PC and
@@ -776,7 +780,8 @@ MonoBehaviour:
     - description: Pass PC diagnostics
       completionCondition: 2
       socket: {fileID: 0}
-  - name: Replace faulty RAM and GPU
+  - scenarioId: faulty-ram-and-gpu
+    name: Replace faulty RAM and GPU
     instructions: 'Use the spare RAM and GPU on the workbench.
 
       Reassemble
@@ -785,7 +790,7 @@ MonoBehaviour:
     - socket: {fileID: 1183826427}
       state: 0
       workbenchSpot: {fileID: 0}
-      spare: {fileID: 0}
+      spare: {fileID: 753754000}
     - socket: {fileID: 143719547}
       state: 0
       workbenchSpot: {fileID: 0}
@@ -2345,6 +2350,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a45836fb1524be3409f77549fe4504b7, type: 3}
+--- !u!114 &753754000 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 918379948954734842, guid: a45836fb1524be3409f77549fe4504b7, type: 3}
+  m_PrefabInstance: {fileID: 753753998}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd5d7c3e6e0408947a91d27d6d8f257d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.PhysicalPart
 --- !u!1 &822460956
 GameObject:
   m_ObjectHideFlags: 0

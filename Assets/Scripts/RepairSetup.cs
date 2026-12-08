@@ -7,14 +7,26 @@ namespace ComputerRepairKiosk
     [Serializable]
     internal sealed class RepairSetup
     {
+        [SerializeField, Tooltip("Stable identifier used by customer assets. Keep it unique within this station.")]
+        private string scenarioId;
         [SerializeField] private string name = "New repair";
         [SerializeField, TextArea] private string instructions = "";
         [SerializeField] private StartingIssue[] issues = Array.Empty<StartingIssue>();
         [SerializeField] private ObjectiveStep[] objectiveSteps = Array.Empty<ObjectiveStep>();
 
+        public string ScenarioId => scenarioId;
         public string Name => name;
         public string Instructions => instructions;
         public IReadOnlyList<ObjectiveStep> ObjectiveSteps => objectiveSteps;
+
+        public IEnumerable<PhysicalPart> SpareParts
+        {
+            get
+            {
+                foreach (var issue in issues)
+                    if (issue.Spare != null) yield return issue.Spare;
+            }
+        }
 
         internal enum StepCondition
         {
@@ -59,14 +71,15 @@ namespace ComputerRepairKiosk
             [SerializeField] private StartingState state;
             [SerializeField, Tooltip("For Missing, place the original component here.")]
             private Transform workbenchSpot;
-            [SerializeField, Tooltip("For Faulty, optionally enable a compatible, inactive scene spare.")]
+            [SerializeField, Tooltip("For Faulty, optionally assign a compatible loose scene spare.")]
             private PhysicalPart spare;
 
             public PartSocket Socket => socket;
+            public PhysicalPart Spare => state == StartingState.Faulty ? spare : null;
 
             public void Apply(Dictionary<PartSocket, PhysicalPart> startingFaults)
             {
-                var part = socket.InitialPart;
+                var part = socket.Occupant;
 
                 if (state == StartingState.Missing)
                 {
@@ -77,8 +90,7 @@ namespace ComputerRepairKiosk
                             Debug.LogWarning("Assign a workbench spot for the missing component.", socket);
                             return;
                         }
-                        socket.ClearInitialPart();
-                        part.PlaceLooseAtStart(workbenchSpot);
+                        part.PlaceLooseForSetup(null, workbenchSpot.position, workbenchSpot.rotation);
                     }
                     return;
                 }
@@ -93,10 +105,10 @@ namespace ComputerRepairKiosk
                 information.SetCondition(ComponentCondition.Faulty);
                 startingFaults.Add(socket, part);
                 if (spare == null) return;
-                if (spare == part || spare.gameObject.activeInHierarchy || spare.CompatibilityId != part.CompatibilityId ||
+                if (spare.Socket != null || spare.CompatibilityId != part.CompatibilityId ||
                     !spare.TryGetComponent<ComponentInformation>(out var spareInformation))
                 {
-                    Debug.LogWarning("Assign an inactive compatible spare with Component Information.", socket);
+                    Debug.LogWarning("Assign a loose compatible spare with Component Information.", socket);
                     return;
                 }
 

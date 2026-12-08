@@ -16,6 +16,7 @@ namespace ComputerRepairKiosk
         [SerializeField] private PartSocket[] carriedSockets = new PartSocket[0];
         [SerializeField] private bool ignoreInstalledPartsOnRemoval = true;
         private IReadOnlyList<PartSocket> assemblySockets;
+        private bool initialized;
         public PhysicalPart Occupant { get; private set; }
         public bool AllowRemoval => allowRemoval && RemovalBlocker == null;
         public PartSocket RemovalBlocker
@@ -30,7 +31,6 @@ namespace ComputerRepairKiosk
         public string DisplayName => displayName;
         public bool RequirementMet => requiredSocket == null || requiredSocket.Occupant != null;
         internal PhysicalPart InitialPart => initialPart;
-        internal void ClearInitialPart() => initialPart = null;
         internal void SetAssembly(IReadOnlyList<PartSocket> sockets) => assemblySockets = sockets;
 
         internal Collider[] GetRemovalColliders()
@@ -50,7 +50,13 @@ namespace ComputerRepairKiosk
 
         private void Start()
         {
-            if (initialPart != null && Accepts(initialPart))
+            if (!initialized) RestoreInitialPart();
+        }
+
+        internal void RestoreInitialPart()
+        {
+            initialized = true;
+            if (enabled && Occupant == null && initialPart != null && initialPart.CompatibilityId == compatibilityId)
             {
                 Install(initialPart);
             }

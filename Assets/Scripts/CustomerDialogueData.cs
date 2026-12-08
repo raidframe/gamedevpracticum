@@ -16,7 +16,8 @@ namespace ComputerRepairKiosk
         [SerializeField] private Vector3 portraitRotation;
         [SerializeField] private Vector3 bubbleOffset = new Vector3(0f, 2.03f, 0f);
 
-        [SerializeField, Tooltip("Optional identifier for future repair job integration.")]
+        [Header("Repair")]
+        [SerializeField, Tooltip("Optional. Match a Scenario Id on the PC Test Station.")]
         private string repairScenarioId;
 
         public string CharacterName => characterName;
