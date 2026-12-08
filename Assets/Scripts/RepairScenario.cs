@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace ComputerRepairKiosk
 {
@@ -14,7 +15,10 @@ namespace ComputerRepairKiosk
         [SerializeField, Min(0), Tooltip("Default scenario at startup. Use Apply Selected Scenario to test another during Play Mode.")]
         private int scenarioIndex;
         [SerializeField] private RepairSetup[] scenarios = System.Array.Empty<RepairSetup>();
+        [SerializeField] private UnityEvent<CustomerDialogueData> onCustomerRepairSucceeded = new();
         private RepairSetup activeSetup;
+        private RepairSetup customerSetup;
+        private CustomerDialogueData repairCustomer;
         private readonly Dictionary<PartSocket, PhysicalPart> startingFaults = new();
         private readonly Dictionary<PhysicalPart, ComponentCondition> initialConditions = new();
         private readonly Dictionary<PhysicalPart, SparePlacement> sparePlacements = new();
@@ -87,7 +91,15 @@ namespace ComputerRepairKiosk
             if (setup == null) return;
 
             repairBench.SetActive(true);
-            if (!isActiveAndEnabled || !ApplySetup(setup)) repairBench.SetActive(false);
+            if (!isActiveAndEnabled || !ApplySetup(setup))
+            {
+                repairBench.SetActive(false);
+                return;
+            }
+
+            customerSetup = setup;
+            repairCustomer = customer;
+            IsJobRepaired = false;
         }
 
         private RepairSetup FindSetup(string scenarioId)
@@ -207,6 +219,7 @@ namespace ComputerRepairKiosk
         internal IReadOnlyList<SocketResult> TestedSockets => testedSockets;
         public bool HasTestResult { get; private set; }
         public bool IsComplete { get; private set; }
+        public bool IsJobRepaired { get; private set; }
         public string ResultMessage { get; private set; } = "";
 
         public void TestComputer()
@@ -243,6 +256,10 @@ namespace ComputerRepairKiosk
             }
             IsComplete = true;
             ResultMessage = "Repair Complete";
+
+            if (IsJobRepaired || repairCustomer == null || activeSetup != customerSetup) return;
+            IsJobRepaired = true;
+            onCustomerRepairSucceeded.Invoke(repairCustomer);
         }
 
         private void LateUpdate()

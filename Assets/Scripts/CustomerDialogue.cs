@@ -60,7 +60,7 @@ namespace ComputerRepairKiosk
 
         public void StartDialogue(CustomerDialogueData customer)
         {
-            if (!isActiveAndEnabled || !player.isActiveAndEnabled || !interaction.CanStartDialogue ||
+            if (!isActiveAndEnabled || portrait.enabled || !player.isActiveAndEnabled || !interaction.CanStartDialogue ||
                 customer == null || customer.Portrait == null || customer.LineCount == 0) return;
 
             interaction.SetDialogueOpen(true);
@@ -68,14 +68,7 @@ namespace ComputerRepairKiosk
             lineIndex = 0;
             startedFrame = Time.frameCount;
 
-            Vector3 position = displayPoint.TransformPoint(customer.PortraitOffset);
-            Vector3 awayFromPlayer = Vector3.ProjectOnPlane(position - viewCamera.transform.position, Vector3.up);
-            // The sprite's front is local -Z. Limit the turn so it stays behind the window frame.
-            float yaw = Vector3.SignedAngle(-displayPoint.forward, awayFromPlayer, Vector3.up);
-            Quaternion facing = Quaternion.AngleAxis(Mathf.Clamp(yaw, -45f, 45f), Vector3.up)
-                * displayPoint.rotation * Quaternion.Euler(0f, 180f, 0f);
-            portrait.transform.SetPositionAndRotation(position, facing * Quaternion.Euler(customer.PortraitRotation));
-            portrait.enabled = true;
+            PlacePortrait(customer);
 
             Vector3 aimPoint = displayPoint.TransformPoint(customer.PortraitOffset + Vector3.up * (customer.PortraitHeight * .8f));
             turnStart = viewCamera.transform.rotation;
@@ -88,6 +81,26 @@ namespace ComputerRepairKiosk
             bubble.gameObject.SetActive(true);
             ShowLine();
             PositionBubble();
+        }
+
+        public void ShowReturningCustomer(CustomerDialogueData customer)
+        {
+            if (!isActiveAndEnabled || portrait.enabled || customer == null || customer.Portrait == null) return;
+
+            SetPortraitSprite(customer, customer.Portrait);
+            PlacePortrait(customer);
+        }
+
+        private void PlacePortrait(CustomerDialogueData customer)
+        {
+            Vector3 position = displayPoint.TransformPoint(customer.PortraitOffset);
+            Vector3 awayFromPlayer = Vector3.ProjectOnPlane(position - viewCamera.transform.position, Vector3.up);
+            // The sprite's front is local -Z. Limit the turn so it stays behind the window frame.
+            float yaw = Vector3.SignedAngle(-displayPoint.forward, awayFromPlayer, Vector3.up);
+            Quaternion facing = Quaternion.AngleAxis(Mathf.Clamp(yaw, -45f, 45f), Vector3.up)
+                * displayPoint.rotation * Quaternion.Euler(0f, 180f, 0f);
+            portrait.transform.SetPositionAndRotation(position, facing * Quaternion.Euler(customer.PortraitRotation));
+            portrait.enabled = true;
         }
 
         private void LateUpdate()
@@ -133,11 +146,16 @@ namespace ComputerRepairKiosk
         private void ShowLine()
         {
             var line = currentCustomer.GetLine(lineIndex);
-            portrait.sprite = line.Expression != null ? line.Expression : currentCustomer.Portrait;
-            portrait.transform.localScale = Vector3.one * (currentCustomer.PortraitHeight / portrait.sprite.bounds.size.y);
+            SetPortraitSprite(currentCustomer, line.Expression != null ? line.Expression : currentCustomer.Portrait);
             dialogue.text = line.Text;
             continueHint.text = lineIndex + 1 < currentCustomer.LineCount ? "E / Click   Next" : "E / Click   Finish";
             LayoutRebuilder.ForceRebuildLayoutImmediate(bubble);
+        }
+
+        private void SetPortraitSprite(CustomerDialogueData customer, Sprite sprite)
+        {
+            portrait.sprite = sprite;
+            portrait.transform.localScale = Vector3.one * (customer.PortraitHeight / sprite.bounds.size.y);
         }
 
         private void PositionBubble()
