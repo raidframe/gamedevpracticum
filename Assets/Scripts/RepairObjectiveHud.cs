@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -17,17 +18,18 @@ namespace ComputerRepairKiosk
         [SerializeField] private Color successColor = new Color(.6f, .92f, .7f);
         [SerializeField] private Color warningColor = new Color(1f, .78f, .6f);
 
-        private (RepairChecklistItem Item, RepairSetup.ObjectiveStep Definition)[] steps;
+        private RepairSetup displayedSetup;
+        private (RepairChecklistItem Item, RepairSetup.ObjectiveStep Definition)[] steps =
+            Array.Empty<(RepairChecklistItem, RepairSetup.ObjectiveStep)>();
 
         private void LateUpdate()
         {
-            bool visible = scenario != null && scenario.isActiveAndEnabled && player != null && player.ShowRepairObjective;
+            var setup = scenario != null ? scenario.ActiveSetup : null;
+            bool visible = setup != null && player != null && player.ShowRepairObjective;
             panel.SetActive(visible);
             if (!visible) return;
 
-            steps ??= CreateChecklistItems();
-            title.text = scenario.ObjectiveTitle;
-            description.text = scenario.ObjectiveInstructions;
+            if (setup != displayedSetup) DisplaySetup(setup);
             description.gameObject.SetActive(!scenario.IsComplete && description.text.Length > 0);
             foreach (var step in steps)
                 step.Item.SetComplete(scenario.IsObjectiveStepComplete(step.Definition));
@@ -41,18 +43,26 @@ namespace ComputerRepairKiosk
             if (panel != null) panel.SetActive(false);
         }
 
-        private (RepairChecklistItem Item, RepairSetup.ObjectiveStep Definition)[] CreateChecklistItems()
+        private void DisplaySetup(RepairSetup setup)
         {
-            var definitions = scenario.ObjectiveSteps;
-            var items = new (RepairChecklistItem, RepairSetup.ObjectiveStep)[definitions.Count];
-            for (int i = 0; i < items.Length; i++)
+            displayedSetup = setup;
+            title.text = setup.Name;
+            description.text = setup.Instructions;
+            foreach (var step in steps)
+            {
+                step.Item.gameObject.SetActive(false);
+                Destroy(step.Item.gameObject);
+            }
+
+            var definitions = setup.ObjectiveSteps;
+            steps = new (RepairChecklistItem, RepairSetup.ObjectiveStep)[definitions.Count];
+            for (int i = 0; i < steps.Length; i++)
             {
                 var step = definitions[i];
                 var item = Instantiate(checklistItemPrefab, checklist);
                 item.SetCaption(step.Description);
-                items[i] = (item, step);
+                steps[i] = (item, step);
             }
-            return items;
         }
     }
 }

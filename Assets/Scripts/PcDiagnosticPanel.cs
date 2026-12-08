@@ -20,6 +20,7 @@ namespace ComputerRepairKiosk
         private RepairScenario scenario;
 
         public bool IsOpen => root != null && root.activeSelf;
+        public bool HasCurrentResult => scenario != null && scenario.ActiveSetup != null && scenario.HasTestResult;
 
         public PcDiagnosticPanel(Action close)
         {
@@ -85,7 +86,8 @@ namespace ComputerRepairKiosk
         public void Show(RepairScenario result)
         {
             scenario = result;
-            RefreshSummary();
+            summary.text = result.ResultMessage;
+            summary.color = result.IsComplete ? Working : Warning;
             foreach (Transform row in rows)
             {
                 row.gameObject.SetActive(false);
@@ -123,13 +125,6 @@ namespace ComputerRepairKiosk
             Canvas.ForceUpdateCanvases();
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = 1;
-        }
-
-        public void RefreshSummary()
-        {
-            if (scenario == null) return;
-            summary.text = scenario.ResultMessage;
-            summary.color = scenario.IsComplete ? Working : Warning;
         }
 
         public void Hide()

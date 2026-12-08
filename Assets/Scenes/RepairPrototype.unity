@@ -1491,7 +1491,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &585044370
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2325,6 +2325,10 @@ PrefabInstance:
     - target: {fileID: 7066028068187323942, guid: a45836fb1524be3409f77549fe4504b7, type: 3}
       propertyPath: m_Name
       value: RAMModule
+      objectReference: {fileID: 0}
+    - target: {fileID: 7066028068187323942, guid: a45836fb1524be3409f77549fe4504b7, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7161886979782904767, guid: a45836fb1524be3409f77549fe4504b7, type: 3}
       propertyPath: m_LocalPosition.x

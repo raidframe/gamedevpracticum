@@ -25,21 +25,16 @@ namespace ComputerRepairKiosk
             public readonly Transform Parent;
             public readonly Vector3 LocalPosition;
             public readonly Quaternion LocalRotation;
-            public readonly bool Active;
 
             public SparePlacement(PhysicalPart spare)
             {
                 Parent = spare.transform.parent;
                 LocalPosition = spare.transform.localPosition;
                 LocalRotation = spare.transform.localRotation;
-                Active = spare.gameObject.activeSelf;
             }
         }
 
-        internal string ObjectiveTitle => activeSetup?.Name ?? "Repair the PC";
-        internal string ObjectiveInstructions => activeSetup?.Instructions ?? "Check the PC and replace any missing or faulty parts.\nUse Test PC to verify the repair.";
-        internal IReadOnlyList<RepairSetup.ObjectiveStep> ObjectiveSteps =>
-            activeSetup?.ObjectiveSteps ?? System.Array.Empty<RepairSetup.ObjectiveStep>();
+        internal RepairSetup ActiveSetup => isActiveAndEnabled ? activeSetup : null;
 
         internal bool IsObjectiveStepComplete(RepairSetup.ObjectiveStep step)
         {
@@ -177,7 +172,7 @@ namespace ComputerRepairKiosk
             {
                 if (spare == null) continue;
                 spare.PlaceLooseForSetup(placement.Parent, placement.LocalPosition, placement.LocalRotation);
-                spare.gameObject.SetActive(placement.Active);
+                spare.gameObject.SetActive(false);
             }
 
             startingFaults.Clear();
@@ -185,8 +180,8 @@ namespace ComputerRepairKiosk
             HasTestResult = false;
             IsComplete = false;
             ResultMessage = "";
+            setup?.Apply(requiredSockets, startingFaults);
             activeSetup = setup;
-            activeSetup?.Apply(requiredSockets, startingFaults);
             return true;
         }
 
@@ -216,6 +211,8 @@ namespace ComputerRepairKiosk
 
         public void TestComputer()
         {
+            if (ActiveSetup == null) return;
+
             IsComplete = false;
             HasTestResult = true;
             testedSockets = new SocketResult[requiredSockets.Length];

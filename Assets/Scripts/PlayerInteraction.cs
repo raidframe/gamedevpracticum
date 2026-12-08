@@ -45,8 +45,7 @@ namespace ComputerRepairKiosk
             bool escapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             if (DiagnosticsOpen)
             {
-                if (escapePressed) CloseDiagnostics();
-                else diagnosticPanel.RefreshSummary();
+                if (escapePressed || !diagnosticPanel.HasCurrentResult) CloseDiagnostics();
                 return;
             }
 
@@ -108,7 +107,7 @@ namespace ComputerRepairKiosk
                 if (hit.collider.isTrigger && (socket == null || grabber.HeldPart == null ||
                     !socket.Accepts(grabber.HeldPart))) continue;
                 targetCollider = hit.collider;
-                if (testStation != null && testStation.isActiveAndEnabled)
+                if (testStation != null && testStation.ActiveSetup != null)
                     targetTestStation = testStation;
                 else if (socket != null)
                 {
