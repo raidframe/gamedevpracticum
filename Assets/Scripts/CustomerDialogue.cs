@@ -179,7 +179,9 @@ namespace ComputerRepairKiosk
             portrait.enabled = false;
             bubble.gameObject.SetActive(false);
             if (interaction != null) interaction.SetDialogueOpen(false);
-            if (completed) onDialogueCompleted.Invoke(customer);
+            if (!completed) return;
+            if (Application.isFocused) FirstPersonController.SetCursorCaptured(true);
+            onDialogueCompleted.Invoke(customer);
         }
     }
 }

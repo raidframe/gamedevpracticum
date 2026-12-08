@@ -8,6 +8,8 @@ namespace ComputerRepairKiosk
     [DefaultExecutionOrder(-10)]
     public sealed class RepairScenario : MonoBehaviour
     {
+        [SerializeField, Tooltip("Initially inactive group containing the PC, sockets, test station, and spares.")]
+        private GameObject repairBench;
         [SerializeField] private PartSocket[] requiredSockets = new PartSocket[0];
         [SerializeField, Min(0), Tooltip("Default scenario at startup. Use Apply Selected Scenario to test another during Play Mode.")]
         private int scenarioIndex;
@@ -77,8 +79,25 @@ namespace ComputerRepairKiosk
         /// <summary>Starts a configured scenario on this bench using its stable Inspector ID.</summary>
         public bool InitializeScenario(string scenarioId)
         {
-            if (!Application.isPlaying || !isActiveAndEnabled || string.IsNullOrWhiteSpace(scenarioId)) return false;
+            if (!Application.isPlaying || !isActiveAndEnabled) return false;
+            var setup = FindSetup(scenarioId);
+            return setup != null && ApplySetup(setup);
+        }
 
+        // UnityEvent listener. The test station itself is inside the inactive bench.
+        public void BeginCustomerRepair(CustomerDialogueData customer)
+        {
+            if (!Application.isPlaying || customer == null || repairBench == null || repairBench.activeSelf) return;
+            var setup = FindSetup(customer.RepairScenarioId);
+            if (setup == null) return;
+
+            repairBench.SetActive(true);
+            if (!isActiveAndEnabled || !ApplySetup(setup)) repairBench.SetActive(false);
+        }
+
+        private RepairSetup FindSetup(string scenarioId)
+        {
+            if (string.IsNullOrWhiteSpace(scenarioId)) return null;
             RepairSetup setup = null;
             foreach (var candidate in scenarios)
             {
@@ -86,14 +105,13 @@ namespace ComputerRepairKiosk
                 if (setup != null)
                 {
                     Debug.LogWarning($"Repair scenario ID '{scenarioId}' is assigned more than once.", this);
-                    return false;
+                    return null;
                 }
                 setup = candidate;
             }
 
-            if (setup != null) return ApplySetup(setup);
-            Debug.LogWarning($"Repair scenario ID '{scenarioId}' was not found on this station.", this);
-            return false;
+            if (setup == null) Debug.LogWarning($"Repair scenario ID '{scenarioId}' was not found on this station.", this);
+            return setup;
         }
 
         private void RecordAssembly()
