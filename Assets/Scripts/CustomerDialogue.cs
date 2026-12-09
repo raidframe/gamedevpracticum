@@ -11,6 +11,7 @@ namespace ComputerRepairKiosk
     {
         [SerializeField] private FirstPersonController player;
         [SerializeField] private PlayerInteraction interaction;
+        [SerializeField] private RepairScenario repairStation;
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Transform displayPoint;
         [SerializeField] private SpriteRenderer portrait;
@@ -25,6 +26,7 @@ namespace ComputerRepairKiosk
         [SerializeField] private TMP_Text continueHint;
 
         [Header("Play Mode test")]
+        [Tooltip("After a job finishes, assign another customer asset and use Start Test Dialogue to test the next job.")]
         [SerializeField] private CustomerDialogueData testCustomer;
         [SerializeField] private Key testKey = Key.F8;
 
@@ -77,6 +79,8 @@ namespace ComputerRepairKiosk
         {
             if (!CanStartConversation || returningCustomer != null ||
                 customer == null || customer.Portrait == null || customer.LineCount == 0) return;
+            if (repairStation != null && !string.IsNullOrWhiteSpace(customer.RepairScenarioId) &&
+                !repairStation.CanBeginCustomerRepair) return;
 
             BeginDialogue(customer, false);
         }

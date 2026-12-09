@@ -1945,6 +1945,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogue
   player: {fileID: 1019909270}
   interaction: {fileID: 1422170334}
+  repairStation: {fileID: 265861012}
   viewCamera: {fileID: 1422170333}
   displayPoint: {fileID: 870172101}
   portrait: {fileID: 730879710}

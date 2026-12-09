@@ -42,6 +42,7 @@ namespace ComputerRepairKiosk
         }
 
         internal RepairSetup ActiveSetup => isActiveAndEnabled && !IsJobCompleted ? activeSetup : null;
+        internal bool CanBeginCustomerRepair => repairBench != null && !repairBench.activeSelf;
 
         internal bool IsObjectiveStepComplete(RepairSetup.ObjectiveStep step)
         {
@@ -81,7 +82,7 @@ namespace ComputerRepairKiosk
         /// <summary>Starts a configured scenario on this bench using its stable Inspector ID.</summary>
         public bool InitializeScenario(string scenarioId)
         {
-            if (!Application.isPlaying || IsJobCompleted) return false;
+            if (!Application.isPlaying) return false;
             var setup = FindSetup(scenarioId);
             return setup != null && ActivateSetup(setup);
         }
@@ -89,14 +90,12 @@ namespace ComputerRepairKiosk
         // UnityEvent listener. The test station itself is inside the inactive bench.
         public void BeginCustomerRepair(CustomerDialogueData customer)
         {
-            if (!Application.isPlaying || IsJobCompleted || customer == null || repairBench == null || repairBench.activeSelf) return;
+            if (!Application.isPlaying || customer == null || !CanBeginCustomerRepair) return;
             var setup = FindSetup(customer.RepairScenarioId);
             if (setup == null || !ActivateSetup(setup)) return;
 
             customerSetup = setup;
             repairCustomer = customer;
-            IsJobRepaired = false;
-            IsJobCompleted = false;
         }
 
         // UnityEvent listener for the final line of the returning customer's dialogue.
@@ -119,6 +118,7 @@ namespace ComputerRepairKiosk
                 if (part != null && !part.transform.IsChildOf(repairBench.transform))
                     part.gameObject.SetActive(false);
 
+            ClearActiveRepair();
             repairBench.SetActive(false);
         }
 
@@ -127,29 +127,40 @@ namespace ComputerRepairKiosk
         {
             if (!Application.isPlaying || !RestoreAssembly()) return;
 
-            ClearScenarioResults();
-            activeSetup = null;
-            if (customerDialogue != null) customerDialogue.ClearReturningCustomer(repairCustomer);
-            customerSetup = null;
-            repairCustomer = null;
+            ClearActiveRepair();
             IsJobRepaired = false;
             IsJobCompleted = false;
             if (repairBench != null) repairBench.SetActive(false);
         }
 
+        private void ClearActiveRepair()
+        {
+            ClearScenarioResults();
+            activeSetup = null;
+            if (customerDialogue != null) customerDialogue.ClearReturningCustomer(repairCustomer);
+            customerSetup = null;
+            repairCustomer = null;
+        }
+
         private bool ActivateSetup(RepairSetup setup)
         {
-            if (IsJobCompleted) return false;
+            bool revealBench = CanBeginCustomerRepair;
+            if (!enabled || (!revealBench && (!isActiveAndEnabled || IsJobCompleted))) return false;
+            if (!RestoreAssembly()) return false;
 
-            bool revealBench = repairBench != null && !repairBench.activeSelf;
             if (revealBench) repairBench.SetActive(true);
-            if (!isActiveAndEnabled || !RestoreAssembly())
+            if (!isActiveAndEnabled)
             {
                 if (revealBench) repairBench.SetActive(false);
                 return false;
             }
 
             ClearScenarioResults();
+            if (revealBench)
+            {
+                IsJobRepaired = false;
+                IsJobCompleted = false;
+            }
             setup?.Apply(requiredSockets, startingFaults);
             activeSetup = setup;
             return true;
