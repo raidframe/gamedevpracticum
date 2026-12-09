@@ -12,6 +12,7 @@ namespace ComputerRepairKiosk
         [SerializeField, Tooltip("Initially inactive group containing the PC, sockets, test station, and spares.")]
         private GameObject repairBench;
         [SerializeField] private PhysicsGrabber playerGrabber;
+        [SerializeField] private CustomerDialogue customerDialogue;
         [SerializeField] private PartSocket[] requiredSockets = new PartSocket[0];
         [SerializeField, Min(0), Tooltip("Default scenario at startup. Use Apply Selected Scenario to test another during Play Mode.")]
         private int scenarioIndex;
@@ -22,7 +23,7 @@ namespace ComputerRepairKiosk
         private RepairSetup customerSetup;
         private CustomerDialogueData repairCustomer;
         private readonly Dictionary<PartSocket, PhysicalPart> startingFaults = new();
-        private readonly Dictionary<PhysicalPart, ComponentCondition> initialConditions = new();
+        private readonly Dictionary<PhysicalPart, (ComponentCondition Condition, bool Active)> initialParts = new();
         private readonly Dictionary<PhysicalPart, SparePlacement> sparePlacements = new();
         private bool assemblyRecorded;
 
@@ -74,15 +75,15 @@ namespace ComputerRepairKiosk
         private void ApplySelectedScenario()
         {
             if (!Application.isPlaying || scenarios.Length == 0) return;
-            ApplySetup(scenarios[Mathf.Clamp(scenarioIndex, 0, scenarios.Length - 1)]);
+            ActivateSetup(scenarios[Mathf.Clamp(scenarioIndex, 0, scenarios.Length - 1)]);
         }
 
         /// <summary>Starts a configured scenario on this bench using its stable Inspector ID.</summary>
         public bool InitializeScenario(string scenarioId)
         {
-            if (!Application.isPlaying || !isActiveAndEnabled) return false;
+            if (!Application.isPlaying || IsJobCompleted) return false;
             var setup = FindSetup(scenarioId);
-            return setup != null && ApplySetup(setup);
+            return setup != null && ActivateSetup(setup);
         }
 
         // UnityEvent listener. The test station itself is inside the inactive bench.
@@ -90,14 +91,7 @@ namespace ComputerRepairKiosk
         {
             if (!Application.isPlaying || IsJobCompleted || customer == null || repairBench == null || repairBench.activeSelf) return;
             var setup = FindSetup(customer.RepairScenarioId);
-            if (setup == null) return;
-
-            repairBench.SetActive(true);
-            if (!isActiveAndEnabled || !ApplySetup(setup))
-            {
-                repairBench.SetActive(false);
-                return;
-            }
+            if (setup == null || !ActivateSetup(setup)) return;
 
             customerSetup = setup;
             repairCustomer = customer;
@@ -120,18 +114,45 @@ namespace ComputerRepairKiosk
         {
             if (!IsJobCompleted || repairBench == null) return;
 
-            var heldPart = playerGrabber != null ? playerGrabber.HeldPart : null;
-            if (heldPart != null && initialConditions.ContainsKey(heldPart))
-            {
-                heldPart.EndInspection();
-                playerGrabber.Drop(false);
-            }
-
-            foreach (var part in initialConditions.Keys)
+            ReleaseHeldBenchPart();
+            foreach (var part in initialParts.Keys)
                 if (part != null && !part.transform.IsChildOf(repairBench.transform))
                     part.gameObject.SetActive(false);
 
             repairBench.SetActive(false);
+        }
+
+        [ContextMenu("Reset Repair Bench")]
+        public void ResetRepairBench()
+        {
+            if (!Application.isPlaying || !RestoreAssembly()) return;
+
+            ClearScenarioResults();
+            activeSetup = null;
+            if (customerDialogue != null) customerDialogue.ClearReturningCustomer(repairCustomer);
+            customerSetup = null;
+            repairCustomer = null;
+            IsJobRepaired = false;
+            IsJobCompleted = false;
+            if (repairBench != null) repairBench.SetActive(false);
+        }
+
+        private bool ActivateSetup(RepairSetup setup)
+        {
+            if (IsJobCompleted) return false;
+
+            bool revealBench = repairBench != null && !repairBench.activeSelf;
+            if (revealBench) repairBench.SetActive(true);
+            if (!isActiveAndEnabled || !RestoreAssembly())
+            {
+                if (revealBench) repairBench.SetActive(false);
+                return false;
+            }
+
+            ClearScenarioResults();
+            setup?.Apply(requiredSockets, startingFaults);
+            activeSetup = setup;
+            return true;
         }
 
         private RepairSetup FindSetup(string scenarioId)
@@ -159,7 +180,7 @@ namespace ComputerRepairKiosk
             {
                 if (socket == null) continue;
                 socket.SetAssembly(requiredSockets);
-                RecordCondition(socket.InitialPart);
+                RecordPart(socket.InitialPart);
             }
 
             foreach (var setup in scenarios)
@@ -167,30 +188,31 @@ namespace ComputerRepairKiosk
                 if (setup == null) continue;
                 foreach (var spare in setup.SpareParts)
                 {
-                    if (initialConditions.ContainsKey(spare)) continue;
-                    RecordCondition(spare);
+                    if (initialParts.ContainsKey(spare)) continue;
+                    RecordPart(spare);
                     sparePlacements.Add(spare, new SparePlacement(spare));
                 }
             }
             assemblyRecorded = true;
         }
 
-        private void RecordCondition(PhysicalPart part)
+        private void RecordPart(PhysicalPart part)
         {
             if (part == null) return;
-            initialConditions.TryAdd(part, part.TryGetComponent<ComponentInformation>(out var information)
-                ? information.Condition : ComponentCondition.Working);
+            var condition = part.TryGetComponent<ComponentInformation>(out var information)
+                ? information.Condition : ComponentCondition.Working;
+            initialParts.TryAdd(part, (condition, part.gameObject.activeSelf));
         }
 
-        private bool ApplySetup(RepairSetup setup)
+        private bool RestoreAssembly()
         {
-            if (IsJobCompleted) return false;
             if (!assemblyRecorded) RecordAssembly();
 
-            foreach (var part in initialConditions.Keys)
+            var heldPart = playerGrabber != null ? playerGrabber.HeldPart : null;
+            foreach (var part in initialParts.Keys)
             {
                 if (part == null) continue;
-                if (part.IsHeld || (part.Socket != null && Array.IndexOf(requiredSockets, part.Socket) < 0))
+                if ((part.IsHeld && part != heldPart) || (part.Socket != null && Array.IndexOf(requiredSockets, part.Socket) < 0))
                 {
                     Debug.LogWarning("Return held or borrowed assembly parts before starting a repair scenario.", this);
                     return false;
@@ -198,11 +220,12 @@ namespace ComputerRepairKiosk
             }
             foreach (var socket in requiredSockets)
             {
-                if (socket == null || socket.Occupant == null || initialConditions.ContainsKey(socket.Occupant)) continue;
+                if (socket == null || socket.Occupant == null || initialParts.ContainsKey(socket.Occupant)) continue;
                 Debug.LogWarning("Remove parts from outside this assembly before starting a repair scenario.", socket);
                 return false;
             }
 
+            ReleaseHeldBenchPart();
             // Clear replacements before reseating the originals. RAM may be swapped between slots.
             foreach (var socket in requiredSockets)
                 if (socket != null && socket.Occupant != null && socket.Occupant != socket.InitialPart)
@@ -210,24 +233,37 @@ namespace ComputerRepairKiosk
             foreach (var socket in requiredSockets)
                 if (socket != null) socket.RestoreInitialPart();
 
-            foreach (var (part, condition) in initialConditions)
-                if (part != null && part.TryGetComponent<ComponentInformation>(out var information))
-                    information.SetCondition(condition);
-            foreach (var (spare, placement) in sparePlacements)
+            foreach (var (part, initial) in initialParts)
             {
-                if (spare == null) continue;
-                spare.PlaceLooseForSetup(placement.Parent, placement.LocalPosition, placement.LocalRotation);
-                spare.gameObject.SetActive(false);
-            }
+                if (part == null) continue;
+                if (part.TryGetComponent<ComponentInformation>(out var information))
+                    information.SetCondition(initial.Condition);
 
+                if (sparePlacements.TryGetValue(part, out var placement))
+                {
+                    part.PlaceLooseForSetup(placement.Parent, placement.LocalPosition, placement.LocalRotation);
+                    part.gameObject.SetActive(false);
+                }
+                else part.gameObject.SetActive(initial.Active);
+            }
+            return true;
+        }
+
+        private void ReleaseHeldBenchPart()
+        {
+            var heldPart = playerGrabber != null ? playerGrabber.HeldPart : null;
+            if (heldPart == null || !initialParts.ContainsKey(heldPart)) return;
+            heldPart.EndInspection();
+            playerGrabber.Drop(false);
+        }
+
+        private void ClearScenarioResults()
+        {
             startingFaults.Clear();
             testedSockets = Array.Empty<SocketResult>();
             HasTestResult = false;
             IsComplete = false;
             ResultMessage = "";
-            setup?.Apply(requiredSockets, startingFaults);
-            activeSetup = setup;
-            return true;
         }
 
         internal readonly struct SocketResult

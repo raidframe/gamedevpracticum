@@ -123,6 +123,19 @@ namespace ComputerRepairKiosk
             UpdateReturningCustomerTarget();
         }
 
+        internal void ClearReturningCustomer(CustomerDialogueData customer)
+        {
+            if (customer == null || returningCustomer != customer) return;
+
+            returningCustomer = null;
+            if (playingCompletion) EndDialogue(false);
+            else
+            {
+                portrait.enabled = false;
+                UpdateReturningCustomerTarget();
+            }
+        }
+
         private void UpdateReturningCustomerTarget()
         {
             if (returningCustomerTarget != null)

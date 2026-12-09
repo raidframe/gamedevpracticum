@@ -56,7 +56,8 @@ namespace ComputerRepairKiosk
         internal void RestoreInitialPart()
         {
             initialized = true;
-            if (enabled && Occupant == null && initialPart != null && initialPart.CompatibilityId == compatibilityId)
+            if (enabled && initialPart != null && initialPart.CompatibilityId == compatibilityId &&
+                (Occupant == null || Occupant == initialPart))
             {
                 Install(initialPart);
             }

@@ -686,6 +686,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.RepairScenario
   repairBench: {fileID: 715670010005}
   playerGrabber: {fileID: 1019909273}
+  customerDialogue: {fileID: 663927720}
   requiredSockets:
   - {fileID: 853912545}
   - {fileID: 2008218815}
