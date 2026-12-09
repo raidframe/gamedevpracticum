@@ -11,6 +11,7 @@ namespace ComputerRepairKiosk
     {
         [SerializeField, Tooltip("Initially inactive group containing the PC, sockets, test station, and spares.")]
         private GameObject repairBench;
+        [SerializeField] private PhysicsGrabber playerGrabber;
         [SerializeField] private PartSocket[] requiredSockets = new PartSocket[0];
         [SerializeField, Min(0), Tooltip("Default scenario at startup. Use Apply Selected Scenario to test another during Play Mode.")]
         private int scenarioIndex;
@@ -39,7 +40,7 @@ namespace ComputerRepairKiosk
             }
         }
 
-        internal RepairSetup ActiveSetup => isActiveAndEnabled ? activeSetup : null;
+        internal RepairSetup ActiveSetup => isActiveAndEnabled && !IsJobCompleted ? activeSetup : null;
 
         internal bool IsObjectiveStepComplete(RepairSetup.ObjectiveStep step)
         {
@@ -87,7 +88,7 @@ namespace ComputerRepairKiosk
         // UnityEvent listener. The test station itself is inside the inactive bench.
         public void BeginCustomerRepair(CustomerDialogueData customer)
         {
-            if (!Application.isPlaying || customer == null || repairBench == null || repairBench.activeSelf) return;
+            if (!Application.isPlaying || IsJobCompleted || customer == null || repairBench == null || repairBench.activeSelf) return;
             var setup = FindSetup(customer.RepairScenarioId);
             if (setup == null) return;
 
@@ -112,6 +113,25 @@ namespace ComputerRepairKiosk
 
             IsJobCompleted = true;
             onCustomerJobCompleted.Invoke(customer);
+        }
+
+        // UnityEvent listener. Parts can be unparented when picked up or placed on the workbench.
+        public void CleanupCompletedJob()
+        {
+            if (!IsJobCompleted || repairBench == null) return;
+
+            var heldPart = playerGrabber != null ? playerGrabber.HeldPart : null;
+            if (heldPart != null && initialConditions.ContainsKey(heldPart))
+            {
+                heldPart.EndInspection();
+                playerGrabber.Drop(false);
+            }
+
+            foreach (var part in initialConditions.Keys)
+                if (part != null && !part.transform.IsChildOf(repairBench.transform))
+                    part.gameObject.SetActive(false);
+
+            repairBench.SetActive(false);
         }
 
         private RepairSetup FindSetup(string scenarioId)
@@ -164,6 +184,7 @@ namespace ComputerRepairKiosk
 
         private bool ApplySetup(RepairSetup setup)
         {
+            if (IsJobCompleted) return false;
             if (!assemblyRecorded) RecordAssembly();
 
             foreach (var part in initialConditions.Keys)
