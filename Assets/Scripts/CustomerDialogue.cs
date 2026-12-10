@@ -41,6 +41,10 @@ namespace ComputerRepairKiosk
         [SerializeField] private UnityEvent<CustomerDialogueData> onDialogueCompleted = new();
         [SerializeField] private UnityEvent<CustomerDialogueData> onCompletionDialogueFinished = new();
 
+        [Header("Shift Events")]
+        [SerializeField, Tooltip("Invoked once after the final customer job is cleaned up.")]
+        private UnityEvent onShiftCompleted = new();
+
         private CustomerDialogueData[] queuedCustomers = Array.Empty<CustomerDialogueData>();
         private int queueIndex = -1;
         private bool queuedIntroFinished;
@@ -59,9 +63,12 @@ namespace ComputerRepairKiosk
         public int CurrentQueueIndex => queueIndex < TotalCustomers ? queueIndex : -1;
         public int TotalCustomers => queuedCustomers.Length;
         public CustomerDialogueData CurrentCustomer => CurrentQueueIndex >= 0 ? queuedCustomers[CurrentQueueIndex] : null;
+        public int CompletedJobCount { get; private set; }
+        public bool IsShiftCompleted { get; private set; }
+        public UnityEvent ShiftCompleted => onShiftCompleted;
 
         private CustomerDialogueData WaitingCustomer => queuedIntroFinished ? null : CurrentCustomer;
-        private bool CanStartConversation => isActiveAndEnabled && speakingCustomer == null &&
+        private bool CanStartConversation => isActiveAndEnabled && !IsShiftCompleted && speakingCustomer == null &&
             player.isActiveAndEnabled && interaction.CanStartDialogue;
         private int CurrentLineCount => playingCompletion ? speakingCustomer.CompletionLineCount : speakingCustomer.LineCount;
 
@@ -93,7 +100,7 @@ namespace ComputerRepairKiosk
         [ContextMenu("Advance To Next Customer")]
         public void AdvanceToNextCustomer()
         {
-            if (!Application.isPlaying || !isActiveAndEnabled || TotalCustomers == 0 || queueIndex >= TotalCustomers ||
+            if (!Application.isPlaying || !isActiveAndEnabled || IsShiftCompleted || TotalCustomers == 0 || queueIndex >= TotalCustomers ||
                 speakingCustomer != null || returningCustomer != null ||
                 (repairStation != null && !repairStation.CanBeginCustomerRepair)) return;
 
@@ -105,11 +112,18 @@ namespace ComputerRepairKiosk
         // Job-completed listener. Wire this after CleanupCompletedJob.
         public void AdvanceAfterCompletedJob(CustomerDialogueData customer)
         {
-            if (!isActiveAndEnabled || customer == null || customer != CurrentCustomer || !queuedIntroFinished ||
+            if (!isActiveAndEnabled || IsShiftCompleted || customer == null || customer != CurrentCustomer || !queuedIntroFinished ||
                 repairStation == null || !repairStation.IsJobCompleted || !repairStation.CanBeginCustomerRepair) return;
 
             repairStation.ResetRepairBench();
-            if (!repairStation.IsJobCompleted) AdvanceToNextCustomer();
+            if (repairStation.IsJobCompleted) return;
+
+            CompletedJobCount++;
+            AdvanceToNextCustomer();
+            if (queueIndex < TotalCustomers) return;
+
+            IsShiftCompleted = true;
+            onShiftCompleted.Invoke();
         }
 
         [ContextMenu("Start Test Dialogue")]
@@ -168,7 +182,7 @@ namespace ComputerRepairKiosk
 
         public void ShowReturningCustomer(CustomerDialogueData customer)
         {
-            if (!isActiveAndEnabled || speakingCustomer != null || returningCustomer != null || WaitingCustomer != null ||
+            if (!isActiveAndEnabled || IsShiftCompleted || speakingCustomer != null || returningCustomer != null || WaitingCustomer != null ||
                 customer == null || customer.Portrait == null) return;
 
             returningCustomer = customer;

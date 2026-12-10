@@ -42,7 +42,8 @@ namespace ComputerRepairKiosk
         }
 
         internal RepairSetup ActiveSetup => isActiveAndEnabled && !IsJobCompleted ? activeSetup : null;
-        internal bool CanBeginCustomerRepair => repairBench != null && !repairBench.activeSelf;
+        internal bool CanBeginCustomerRepair => !IsShiftCompleted && repairBench != null && !repairBench.activeSelf;
+        private bool IsShiftCompleted => customerDialogue != null && customerDialogue.IsShiftCompleted;
 
         internal bool IsObjectiveStepComplete(RepairSetup.ObjectiveStep step)
         {
@@ -102,7 +103,7 @@ namespace ComputerRepairKiosk
         public void CompleteCustomerJob(CustomerDialogueData customer)
         {
             if (!Application.isPlaying || customer == null || customer != repairCustomer ||
-                !IsJobRepaired || IsJobCompleted) return;
+                !IsJobRepaired || !IsComplete || IsJobCompleted) return;
 
             IsJobCompleted = true;
             onCustomerJobCompleted.Invoke(customer);
@@ -145,7 +146,7 @@ namespace ComputerRepairKiosk
         private bool ActivateSetup(RepairSetup setup)
         {
             bool revealBench = CanBeginCustomerRepair;
-            if (!enabled || (!revealBench && (!isActiveAndEnabled || IsJobCompleted))) return false;
+            if (!enabled || IsShiftCompleted || (!revealBench && (!isActiveAndEnabled || IsJobCompleted))) return false;
             if (!RestoreAssembly()) return false;
 
             if (revealBench) repairBench.SetActive(true);
@@ -307,31 +308,30 @@ namespace ComputerRepairKiosk
         {
             if (ActiveSetup == null) return;
 
-            IsComplete = false;
             HasTestResult = true;
             testedSockets = new SocketResult[requiredSockets.Length];
             for (int i = 0; i < requiredSockets.Length; i++)
                 testedSockets[i] = new SocketResult(requiredSockets[i]);
             if (requiredSockets.Length == 0)
             {
-                ResultMessage = "Unable to run the test.";
+                InvalidateRepair("Unable to run the test.");
                 return;
             }
             foreach (var result in testedSockets)
             {
                 if (result.Socket == null)
                 {
-                    ResultMessage = "Unable to run the test.";
+                    InvalidateRepair("Unable to run the test.");
                     return;
                 }
                 if (!result.Installed)
                 {
-                    ResultMessage = "Test failed: install " + result.Socket.DisplayName.Replace(" socket", "") + ".";
+                    InvalidateRepair("Test failed: install " + result.Socket.DisplayName.Replace(" socket", "") + ".");
                     return;
                 }
                 if (!result.IsWorking)
                 {
-                    ResultMessage = "Test failed: " + result.Part.DisplayName + " is faulty.";
+                    InvalidateRepair("Test failed: " + result.Part.DisplayName + " is faulty.");
                     return;
                 }
             }
@@ -341,6 +341,16 @@ namespace ComputerRepairKiosk
             if (IsJobRepaired || repairCustomer == null || activeSetup != customerSetup) return;
             IsJobRepaired = true;
             onCustomerRepairSucceeded.Invoke(repairCustomer);
+        }
+
+        private void InvalidateRepair(string message)
+        {
+            IsComplete = false;
+            ResultMessage = message;
+            if (!IsJobRepaired) return;
+
+            IsJobRepaired = false;
+            if (customerDialogue != null) customerDialogue.ClearReturningCustomer(repairCustomer);
         }
 
         private void LateUpdate()
@@ -353,8 +363,7 @@ namespace ComputerRepairKiosk
                 if (current.Socket == tested.Socket && current.Part == tested.Part &&
                     current.Condition == tested.Condition && current.Installed == tested.Installed) continue;
                 HasTestResult = false;
-                IsComplete = false;
-                ResultMessage = "Assembly changed. Test the PC again.";
+                InvalidateRepair("Assembly changed. Test the PC again.");
                 return;
             }
         }
