@@ -14,7 +14,7 @@ namespace ComputerRepairKiosk
         private PhysicalPart targetPart;
         private PartSocket targetSocket;
         private RepairScenario targetTestStation;
-        private bool targetReturningCustomer;
+        private bool targetCustomer;
         private PcDiagnosticPanel diagnosticPanel;
         private Collider targetCollider;
         private GUIStyle promptStyle;
@@ -84,7 +84,7 @@ namespace ComputerRepairKiosk
                     }
                     else grabber.Drop(false);
                 }
-                else if (targetReturningCustomer) customerDialogue.StartCompletionDialogue();
+                else if (targetCustomer) customerDialogue.TalkToCustomer();
                 else if (targetTestStation != null) OpenDiagnostics(targetTestStation);
                 else if (targetPart != null && grabber.TryPickUp(targetPart)) ClearTarget();
             }
@@ -102,7 +102,7 @@ namespace ComputerRepairKiosk
                 if (hit.collider.transform.IsChildOf(transform.root)) continue;
                 if (customerDialogue != null && customerDialogue.CanTalkAt(hit.collider))
                 {
-                    targetReturningCustomer = true;
+                    targetCustomer = true;
                     break;
                 }
 
@@ -151,7 +151,7 @@ namespace ComputerRepairKiosk
                 return (dropAction, "", Color.white, false);
             }
 
-            if (targetReturningCustomer) return ("[E] Talk", "", ReadyColor, false);
+            if (targetCustomer) return ("[E] Talk", "", ReadyColor, false);
             if (targetTestStation != null) return ("[E] Test PC", "", ReadyColor, false);
             if (targetPart != null)
             {
@@ -209,7 +209,7 @@ namespace ComputerRepairKiosk
             targetPart = null;
             targetSocket = null;
             targetTestStation = null;
-            targetReturningCustomer = false;
+            targetCustomer = false;
             targetCollider = null;
         }
 

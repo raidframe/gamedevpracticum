@@ -1,7 +1,9 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace ComputerRepairKiosk
@@ -15,8 +17,8 @@ namespace ComputerRepairKiosk
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Transform displayPoint;
         [SerializeField] private SpriteRenderer portrait;
-        [SerializeField, Tooltip("Trigger covering the service window opening.")]
-        private Collider returningCustomerTarget;
+        [SerializeField, FormerlySerializedAs("returningCustomerTarget"), Tooltip("Talk trigger for the service window.")]
+        private Collider customerTarget;
         [SerializeField, Min(0f)] private float cameraTurnSeconds = .45f;
 
         [Header("Shared dialogue UI")]
@@ -25,8 +27,12 @@ namespace ComputerRepairKiosk
         [SerializeField] private TMP_Text dialogue;
         [SerializeField] private TMP_Text continueHint;
 
+        [Header("Customer Queue")]
+        [SerializeField, Tooltip("Customers appear in list order. Empty slots are skipped and assets can be reused.")]
+        private CustomerDialogueData[] customerQueue = Array.Empty<CustomerDialogueData>();
+
         [Header("Play Mode test")]
-        [Tooltip("After a job finishes, assign another customer asset and use Start Test Dialogue to test the next job.")]
+        [Tooltip("Fallback for Start Test Dialogue when no queue entry is selected.")]
         [SerializeField] private CustomerDialogueData testCustomer;
         [SerializeField] private Key testKey = Key.F8;
 
@@ -35,7 +41,10 @@ namespace ComputerRepairKiosk
         [SerializeField] private UnityEvent<CustomerDialogueData> onDialogueCompleted = new();
         [SerializeField] private UnityEvent<CustomerDialogueData> onCompletionDialogueFinished = new();
 
-        private CustomerDialogueData currentCustomer;
+        private CustomerDialogueData[] queuedCustomers = Array.Empty<CustomerDialogueData>();
+        private int queueIndex = -1;
+        private bool queuedIntroFinished;
+        private CustomerDialogueData speakingCustomer;
         private CustomerDialogueData returningCustomer;
         private bool playingCompletion;
         private int lineIndex;
@@ -46,11 +55,15 @@ namespace ComputerRepairKiosk
         private RectTransform canvasRect;
         private float preferredBubbleWidth;
 
-        private bool CanStartConversation => isActiveAndEnabled && currentCustomer == null &&
+        /// <summary>The zero-based position among valid entries, or -1 when no entry is selected.</summary>
+        public int CurrentQueueIndex => queueIndex < TotalCustomers ? queueIndex : -1;
+        public int TotalCustomers => queuedCustomers.Length;
+        public CustomerDialogueData CurrentCustomer => CurrentQueueIndex >= 0 ? queuedCustomers[CurrentQueueIndex] : null;
+
+        private CustomerDialogueData WaitingCustomer => queuedIntroFinished ? null : CurrentCustomer;
+        private bool CanStartConversation => isActiveAndEnabled && speakingCustomer == null &&
             player.isActiveAndEnabled && interaction.CanStartDialogue;
-        private bool CanStartCompletion => returningCustomer != null && returningCustomer.CompletionLineCount > 0 &&
-            CanStartConversation;
-        private int CurrentLineCount => playingCompletion ? currentCustomer.CompletionLineCount : currentCustomer.LineCount;
+        private int CurrentLineCount => playingCompletion ? speakingCustomer.CompletionLineCount : speakingCustomer.LineCount;
 
         private void Awake()
         {
@@ -66,40 +79,67 @@ namespace ComputerRepairKiosk
             preferredBubbleWidth = bubble.rect.width;
             portrait.enabled = false;
             bubble.gameObject.SetActive(false);
-            UpdateReturningCustomerTarget();
+            UpdateCustomerTarget();
+        }
+
+        private void Start()
+        {
+            queuedCustomers = Array.FindAll(customerQueue ?? Array.Empty<CustomerDialogueData>(), HasIntroduction);
+            AdvanceToNextCustomer();
+        }
+
+        private void OnEnable() => RefreshWindow();
+
+        [ContextMenu("Advance To Next Customer")]
+        public void AdvanceToNextCustomer()
+        {
+            if (!Application.isPlaying || !isActiveAndEnabled || TotalCustomers == 0 || queueIndex >= TotalCustomers ||
+                speakingCustomer != null || returningCustomer != null ||
+                (repairStation != null && !repairStation.CanBeginCustomerRepair)) return;
+
+            queueIndex++;
+            queuedIntroFinished = false;
+            RefreshWindow();
         }
 
         [ContextMenu("Start Test Dialogue")]
         private void StartTestDialogue()
         {
-            if (Application.isPlaying) StartDialogue(testCustomer);
+            if (Application.isPlaying) StartDialogue(CurrentCustomer ?? testCustomer);
         }
 
         public void StartDialogue(CustomerDialogueData customer)
         {
-            if (!CanStartConversation || returningCustomer != null ||
-                customer == null || customer.Portrait == null || customer.LineCount == 0) return;
-            if (repairStation != null && !string.IsNullOrWhiteSpace(customer.RepairScenarioId) &&
-                !repairStation.CanBeginCustomerRepair) return;
+            if (!CanStartConversation || returningCustomer != null || !CanStartIntroduction(customer) ||
+                (CurrentCustomer != null && customer != WaitingCustomer)) return;
 
             BeginDialogue(customer, false);
         }
 
-        internal bool CanTalkAt(Collider target) => target == returningCustomerTarget && CanStartCompletion;
+        private static bool HasIntroduction(CustomerDialogueData customer) =>
+            customer != null && customer.Portrait != null && customer.LineCount > 0;
 
-        internal void StartCompletionDialogue()
+        private bool CanStartIntroduction(CustomerDialogueData customer) => HasIntroduction(customer) &&
+            (repairStation == null || string.IsNullOrWhiteSpace(customer.RepairScenarioId) || repairStation.CanBeginCustomerRepair);
+
+        internal bool CanTalkAt(Collider target) => target != null && target == customerTarget && CanStartConversation &&
+            (returningCustomer != null ? returningCustomer.CompletionLineCount > 0 : CanStartIntroduction(WaitingCustomer));
+
+        internal void TalkToCustomer()
         {
-            if (CanStartCompletion) BeginDialogue(returningCustomer, true);
+            if (!CanTalkAt(customerTarget)) return;
+            if (returningCustomer != null) BeginDialogue(returningCustomer, true);
+            else StartDialogue(WaitingCustomer);
         }
 
         private void BeginDialogue(CustomerDialogueData customer, bool completion)
         {
             interaction.SetDialogueOpen(true);
-            currentCustomer = customer;
+            speakingCustomer = customer;
             playingCompletion = completion;
             lineIndex = 0;
             startedFrame = Time.frameCount;
-            UpdateReturningCustomerTarget();
+            UpdateCustomerTarget();
 
             PlacePortrait(customer);
 
@@ -118,13 +158,11 @@ namespace ComputerRepairKiosk
 
         public void ShowReturningCustomer(CustomerDialogueData customer)
         {
-            if (!isActiveAndEnabled || currentCustomer != null || returningCustomer != null ||
+            if (!isActiveAndEnabled || speakingCustomer != null || returningCustomer != null || WaitingCustomer != null ||
                 customer == null || customer.Portrait == null) return;
 
             returningCustomer = customer;
-            SetPortraitSprite(customer, customer.Portrait);
-            PlacePortrait(customer);
-            UpdateReturningCustomerTarget();
+            RefreshWindow();
         }
 
         internal void ClearReturningCustomer(CustomerDialogueData customer)
@@ -133,18 +171,27 @@ namespace ComputerRepairKiosk
 
             returningCustomer = null;
             if (playingCompletion) EndDialogue(false);
-            else
-            {
-                portrait.enabled = false;
-                UpdateReturningCustomerTarget();
-            }
+            else RefreshWindow();
         }
 
-        private void UpdateReturningCustomerTarget()
+        private void RefreshWindow()
         {
-            if (returningCustomerTarget != null)
-                returningCustomerTarget.enabled = isActiveAndEnabled && currentCustomer == null &&
-                    returningCustomer != null && returningCustomer.CompletionLineCount > 0;
+            var customer = returningCustomer != null ? returningCustomer : WaitingCustomer;
+            if (isActiveAndEnabled && customer != null)
+            {
+                SetPortraitSprite(customer, customer.Portrait);
+                PlacePortrait(customer);
+            }
+            else if (portrait != null) portrait.enabled = false;
+
+            UpdateCustomerTarget();
+        }
+
+        private void UpdateCustomerTarget()
+        {
+            if (customerTarget != null)
+                customerTarget.enabled = isActiveAndEnabled && speakingCustomer == null &&
+                    (returningCustomer != null ? returningCustomer.CompletionLineCount > 0 : WaitingCustomer != null);
         }
 
         private void PlacePortrait(CustomerDialogueData customer)
@@ -162,7 +209,7 @@ namespace ComputerRepairKiosk
         private void LateUpdate()
         {
             Keyboard keyboard = Keyboard.current;
-            if (currentCustomer == null)
+            if (speakingCustomer == null)
             {
                 if (Application.isFocused && keyboard != null && testKey != Key.None && keyboard[testKey].wasPressedThisFrame)
                     StartTestDialogue();
@@ -201,8 +248,8 @@ namespace ComputerRepairKiosk
 
         private void ShowLine()
         {
-            var line = playingCompletion ? currentCustomer.GetCompletionLine(lineIndex) : currentCustomer.GetLine(lineIndex);
-            SetPortraitSprite(currentCustomer, line.Expression != null ? line.Expression : currentCustomer.Portrait);
+            var line = playingCompletion ? speakingCustomer.GetCompletionLine(lineIndex) : speakingCustomer.GetLine(lineIndex);
+            SetPortraitSprite(speakingCustomer, line.Expression != null ? line.Expression : speakingCustomer.Portrait);
             dialogue.text = line.Text;
             continueHint.text = lineIndex + 1 < CurrentLineCount ? "E / Click   Next" : "E / Click   Finish";
             LayoutRebuilder.ForceRebuildLayoutImmediate(bubble);
@@ -225,7 +272,7 @@ namespace ComputerRepairKiosk
                 LayoutRebuilder.ForceRebuildLayoutImmediate(bubble);
             }
 
-            Vector3 screenPoint = viewCamera.WorldToScreenPoint(displayPoint.TransformPoint(currentCustomer.BubbleOffset));
+            Vector3 screenPoint = viewCamera.WorldToScreenPoint(displayPoint.TransformPoint(speakingCustomer.BubbleOffset));
             bool visible = screenPoint.z > viewCamera.nearClipPlane;
             if (bubble.gameObject.activeSelf != visible) bubble.gameObject.SetActive(visible);
             if (!visible) return;
@@ -244,29 +291,26 @@ namespace ComputerRepairKiosk
 
         private void OnDisable()
         {
-            returningCustomer = null;
-            EndDialogue(false);
-            if (portrait != null) portrait.enabled = false;
-            UpdateReturningCustomerTarget();
+            if (speakingCustomer != null) EndDialogue(false);
+            else RefreshWindow();
         }
 
         private void EndDialogue(bool completed)
         {
-            if (currentCustomer == null) return;
+            if (speakingCustomer == null) return;
 
-            CustomerDialogueData customer = currentCustomer;
+            CustomerDialogueData customer = speakingCustomer;
             bool wasCompletion = playingCompletion;
-            currentCustomer = null;
+            speakingCustomer = null;
             playingCompletion = false;
-            if (wasCompletion && completed) returningCustomer = null;
-
-            if (portrait != null)
+            if (completed)
             {
-                portrait.enabled = returningCustomer != null;
-                if (portrait.enabled) SetPortraitSprite(returningCustomer, returningCustomer.Portrait);
+                if (wasCompletion) returningCustomer = null;
+                else if (customer == CurrentCustomer) queuedIntroFinished = true;
             }
+
             if (bubble != null) bubble.gameObject.SetActive(false);
-            UpdateReturningCustomerTarget();
+            RefreshWindow();
             if (interaction != null) interaction.SetDialogueOpen(false);
             if (!completed) return;
             if (Application.isFocused) FirstPersonController.SetCursorCaptured(true);
