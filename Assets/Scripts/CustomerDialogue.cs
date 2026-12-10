@@ -102,6 +102,16 @@ namespace ComputerRepairKiosk
             RefreshWindow();
         }
 
+        // Job-completed listener. Wire this after CleanupCompletedJob.
+        public void AdvanceAfterCompletedJob(CustomerDialogueData customer)
+        {
+            if (!isActiveAndEnabled || customer == null || customer != CurrentCustomer || !queuedIntroFinished ||
+                repairStation == null || !repairStation.IsJobCompleted || !repairStation.CanBeginCustomerRepair) return;
+
+            repairStation.ResetRepairBench();
+            if (!repairStation.IsJobCompleted) AdvanceToNextCustomer();
+        }
+
         [ContextMenu("Start Test Dialogue")]
         private void StartTestDialogue()
         {
