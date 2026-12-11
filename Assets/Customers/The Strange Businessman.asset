@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 095976bd03cc58d4d918c9ae90219c6e, type: 3}
+  m_Name: The Strange Businessman
+  m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
+  characterName: The Strange Businessman
+  portrait: {fileID: 21300000, guid: b722d0ad4d8a471083dae9ea13ed4243, type: 3}
+  introductoryLines:
+  - text: Good afternoon. I require your technical expertise.
+    expression: {fileID: 0}
+  - text: This computer contains nothing important. Absolutely nothing at all.
+    expression: {fileID: 0}
+  - text: Which is precisely why it must be repaired immediately.
+    expression: {fileID: 0}
+  - text: It started making strange noises, then the screen began flickering.
+    expression: {fileID: 0}
+  - text: If you happen to see any unusual files, please forget them.
+    expression: {fileID: 0}
+  - text: I trust discretion is part of your service.
+    expression: {fileID: 0}
+  completionLines:
+  - text: Excellent. Very efficient work.
+    expression: {fileID: 0}
+  - text: So the problem was the RAM and graphics card? Fascinating.
+    expression: {fileID: 0}
+  - text: Then everything should be perfectly safe again.
+    expression: {fileID: 0}
+  - text: You have not seen anything unusual, and neither have I.
+    expression: {fileID: 0}
+  - text: Thank you. We may speak again.
+    expression: {fileID: 0}
+  portraitOffset: {x: 0, y: 0, z: 0}
+  portraitHeight: 2.18
+  portraitRotation: {x: 0, y: 0, z: 0}
+  bubbleOffset: {x: 0, y: 2.3, z: 0}
+  repairScenarioId: faulty-ram-and-gpu

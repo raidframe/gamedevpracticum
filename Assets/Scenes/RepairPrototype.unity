@@ -1970,6 +1970,7 @@ MonoBehaviour:
   customerQueue:
   - {fileID: 11400000, guid: bdafbef150c5d7746848b56817b2558a, type: 2}
   - {fileID: 11400000, guid: 35b6739adff547fbbfb59f1b3c781234, type: 2}
+  - {fileID: 11400000, guid: f8d279ede8a0430ea1dc0a6c53803097, type: 2}
   testCustomer: {fileID: 11400000, guid: bdafbef150c5d7746848b56817b2558a, type: 2}
   testKey: 101
   onDialogueCompleted:
