@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 095976bd03cc58d4d918c9ae90219c6e, type: 3}
+  m_Name: The Paranoid Man
+  m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
+  characterName: The Paranoid Man
+  portrait: {fileID: 21300000, guid: 896fbe0144b24e96a11fd223ab03381e, type: 3}
+  introductoryLines:
+  - text: Hey... are there any cameras in here?
+    expression: {fileID: 0}
+  - text: Never mind. I need you to fix my computer.
+    expression: {fileID: 0}
+  - text: The screen went black last night. Right after I opened a strange email.
+    expression: {fileID: 0}
+  - text: I think someone is watching me.
+    expression: {fileID: 0}
+  - text: Just fix it, please. And don't look through my files.
+    expression: {fileID: 0}
+  completionLines:
+  - text: Is it fixed?
+    expression: {fileID: 0}
+  - text: The graphics card? That's all?
+    expression: {fileID: 0}
+  - text: Hmm... maybe I was wrong.
+    expression: {fileID: 0}
+  - text: Wait... was that black car outside when I arrived?
+    expression: {fileID: 0}
+  - text: Thanks. I need to go.
+    expression: {fileID: 0}
+  portraitOffset: {x: 0.2, y: 0, z: 0}
+  portraitHeight: 2.12
+  portraitRotation: {x: 0, y: 0, z: 0}
+  bubbleOffset: {x: 0.2, y: 2.27, z: 0}
+  repairScenarioId: faulty-gpu

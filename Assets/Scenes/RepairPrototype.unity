@@ -1969,7 +1969,7 @@ MonoBehaviour:
   continueHint: {fileID: 224732538}
   customerQueue:
   - {fileID: 11400000, guid: bdafbef150c5d7746848b56817b2558a, type: 2}
-  - {fileID: 11400000, guid: eb4ff81af19b4696896fa3f59210b0c7, type: 2}
+  - {fileID: 11400000, guid: 35b6739adff547fbbfb59f1b3c781234, type: 2}
   testCustomer: {fileID: 11400000, guid: bdafbef150c5d7746848b56817b2558a, type: 2}
   testKey: 101
   onDialogueCompleted:
