@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace ComputerRepairKiosk
 {
@@ -18,19 +17,12 @@ namespace ComputerRepairKiosk
 
         public void Play()
         {
-            if (loadingGameplay) return;
-
-            int sceneIndex = SceneUtility.GetBuildIndexByScenePath(gameplayScenePath);
-            if (sceneIndex < 0)
-            {
-                Debug.LogError($"Enable '{gameplayScenePath}' in the build scene list to start the game.", this);
-                return;
-            }
-
-            loadingGameplay = true;
-            SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single);
+            if (!loadingGameplay) loadingGameplay = MenuSceneNavigation.TryLoad(gameplayScenePath, this);
         }
 
-        public void Quit() => Application.Quit();
+        public void Quit()
+        {
+            if (!loadingGameplay) Application.Quit();
+        }
     }
 }

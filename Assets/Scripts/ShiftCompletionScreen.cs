@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ComputerRepairKiosk
@@ -14,8 +13,11 @@ namespace ComputerRepairKiosk
         [SerializeField, Tooltip("Use {0} in the text for the completed job count.")]
         private TMP_Text completedJobs;
         [SerializeField] private Button restartButton;
+        [SerializeField] private Button mainMenuButton;
+        [SerializeField] private string mainMenuScenePath = MenuSceneNavigation.MainMenuPath;
 
         private string completedJobsFormat;
+        private bool loadingScene;
 
         private void Awake()
         {
@@ -35,19 +37,18 @@ namespace ComputerRepairKiosk
             restartButton.Select();
         }
 
-        public void Restart()
-        {
-            if (!panel.activeSelf || !restartButton.interactable) return;
+        public void Restart() => LoadScene(gameObject.scene.path);
 
-            int sceneIndex = gameObject.scene.buildIndex;
-            if (sceneIndex < 0)
-            {
-                Debug.LogError("Add this scene to the build scene list to enable Restart.", this);
-                return;
-            }
+        public void ReturnToMainMenu() => LoadScene(mainMenuScenePath);
+
+        private void LoadScene(string scenePath)
+        {
+            if (loadingScene || !panel.activeSelf || !customerDialogue.IsShiftCompleted) return;
+            loadingScene = MenuSceneNavigation.TryLoad(scenePath, this);
+            if (!loadingScene) return;
 
             restartButton.interactable = false;
-            SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single);
+            mainMenuButton.interactable = false;
         }
     }
 }

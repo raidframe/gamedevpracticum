@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ComputerRepairKiosk
@@ -15,7 +14,7 @@ namespace ComputerRepairKiosk
         [SerializeField] private PlayerInteraction interaction;
         [SerializeField] private PhysicsGrabber grabber;
         [SerializeField] private CustomerDialogue customerDialogue;
-        [SerializeField] private string mainMenuScenePath = "Assets/Scenes/MainMenu.unity";
+        [SerializeField] private string mainMenuScenePath = MenuSceneNavigation.MainMenuPath;
 
         private bool paused;
         private bool loadingScene;
@@ -63,22 +62,14 @@ namespace ComputerRepairKiosk
             if (paused && !loadingScene) Close(false);
         }
 
-        public void Restart() => LoadScene(gameObject.scene.buildIndex);
+        public void Restart() => LoadScene(gameObject.scene.path);
 
-        public void ReturnToMainMenu() => LoadScene(SceneUtility.GetBuildIndexByScenePath(mainMenuScenePath));
+        public void ReturnToMainMenu() => LoadScene(mainMenuScenePath);
 
-        private void LoadScene(int sceneIndex)
+        private void LoadScene(string scenePath)
         {
             if (!paused || loadingScene || customerDialogue.IsShiftCompleted) return;
-            if (sceneIndex < 0)
-            {
-                Debug.LogError("Enable the destination scene in the build scene list before using the pause menu.", this);
-                return;
-            }
-
-            loadingScene = true;
-            Time.timeScale = 1f;
-            SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single);
+            loadingScene = MenuSceneNavigation.TryLoad(scenePath, this);
         }
 
         private void Close(bool restorePlayer)
