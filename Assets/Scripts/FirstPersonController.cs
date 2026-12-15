@@ -54,9 +54,7 @@ namespace ComputerRepairKiosk
             if ((grabber != null && grabber.IsInspecting) ||
                 (interaction != null && (interaction.DiagnosticsOpen || interaction.DialogueOpen))) return;
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                SetCursorCaptured(false);
-            else if (Application.isFocused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            if (Application.isFocused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
                 SetCursorCaptured(true);
 
             Vector3 horizontalVelocity = Vector3.zero;
