@@ -1,6 +1,8 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace ComputerRepairKiosk
 {
@@ -11,16 +13,26 @@ namespace ComputerRepairKiosk
         [SerializeField] private CustomerDialogue customerDialogue;
         [SerializeField, Min(0.1f)] private float interactionDistance = 2f;
         [SerializeField] private LayerMask raycastLayers = Physics.DefaultRaycastLayers;
+
+        [Header("Gameplay feedback")]
+        [SerializeField] private GameObject crosshair;
+        [SerializeField] private Image crosshairDot;
+        [SerializeField] private RectTransform targetBrackets;
+        [SerializeField] private GameObject feedbackPanel;
+        [SerializeField] private GameObject partHeader;
+        [SerializeField] private TMP_Text partName;
+        [SerializeField] private TMP_Text partCondition;
+        [SerializeField] private TMP_Text partDescription;
+        [SerializeField] private TMP_Text actionPrompt;
+        [SerializeField] private TMP_Text blockedHint;
+        [SerializeField] private PcDiagnosticPanel diagnosticPanel;
+
         private PhysicalPart targetPart;
         private PartSocket targetSocket;
         private RepairScenario targetTestStation;
         private bool targetCustomer;
-        private PcDiagnosticPanel diagnosticPanel;
         private Collider targetCollider;
-        private GUIStyle promptStyle;
-        private GUIStyle nameStyle;
-        private GUIStyle descriptionStyle;
-        private GUIStyle conditionStyle;
+        private Image[] bracketImages;
         private bool wasActive;
         private static readonly Color ReadyColor = new Color(.66f, .9f, .77f);
         private static readonly Color BlockedColor = new Color(.98f, .75f, .48f);
@@ -29,17 +41,31 @@ namespace ComputerRepairKiosk
         internal bool DialogueOpen { get; private set; }
         internal bool CanStartDialogue => isActiveAndEnabled && !DiagnosticsOpen && !DialogueOpen &&
             grabber != null && grabber.HeldPart == null;
-        internal bool ShowRepairObjective => isActiveAndEnabled && ControlsActive && !DiagnosticsOpen && !DialogueOpen &&
-            grabber != null && viewCamera != null && !grabber.IsInspecting;
+        private bool ShowGameplayFeedback => isActiveAndEnabled && ControlsActive && !DiagnosticsOpen && !DialogueOpen &&
+            grabber != null && viewCamera != null;
+        internal bool ShowRepairObjective => ShowGameplayFeedback && !grabber.IsInspecting;
+
+        private void Awake()
+        {
+            bracketImages = targetBrackets.GetComponentsInChildren<Image>(true);
+            HideFeedback();
+        }
 
         internal void SetDialogueOpen(bool open)
         {
             DialogueOpen = open;
             wasActive = false;
             ClearTarget();
+            if (open) HideFeedback();
         }
 
         private void LateUpdate()
+        {
+            UpdateInteraction();
+            UpdateFeedback();
+        }
+
+        private void UpdateInteraction()
         {
             ClearTarget();
             if (DialogueOpen) return;
@@ -171,6 +197,7 @@ namespace ComputerRepairKiosk
             if (focused) return;
             wasActive = false;
             EndInspection();
+            HideFeedback();
         }
 
         private void OnDisable()
@@ -179,21 +206,23 @@ namespace ComputerRepairKiosk
             ClearTarget();
             EndInspection();
             if (DiagnosticsOpen) CloseDiagnostics();
+            HideFeedback();
         }
-
-        private void OnDestroy() => diagnosticPanel?.Destroy();
 
         private void OpenDiagnostics(RepairScenario station)
         {
             station.TestComputer();
-            diagnosticPanel ??= new PcDiagnosticPanel(CloseDiagnostics);
+            if (!station.HasTestResult) return;
             diagnosticPanel.Show(station);
+            ClearTarget();
+            HideFeedback();
             wasActive = false;
             FirstPersonController.SetCursorCaptured(false);
         }
 
-        private void CloseDiagnostics()
+        public void CloseDiagnostics()
         {
+            if (!DiagnosticsOpen) return;
             diagnosticPanel.Hide();
             wasActive = false;
             if (isActiveAndEnabled && Application.isFocused) FirstPersonController.SetCursorCaptured(true);
@@ -213,70 +242,51 @@ namespace ComputerRepairKiosk
             targetCollider = null;
         }
 
-        private void OnGUI()
+        private void HideFeedback()
         {
-            if (Event.current.type != EventType.Repaint || DiagnosticsOpen || DialogueOpen ||
-                !ControlsActive || grabber == null || viewCamera == null) return;
-            var feedback = GetFeedback();
-            Color previous = GUI.color;
-            if (!grabber.IsInspecting)
-            {
-                if (feedback.Highlight && targetCollider != null)
-                    DrawTargetBrackets(targetCollider, feedback.Accent);
-                GUI.color = Color.black;
-                GUI.DrawTexture(new Rect(Screen.width / 2f - 3, Screen.height / 2f - 3, 6, 6), Texture2D.whiteTexture);
-                GUI.color = feedback.Accent;
-                GUI.DrawTexture(new Rect(Screen.width / 2f - 1, Screen.height / 2f - 1, 2, 2), Texture2D.whiteTexture);
-                GUI.color = previous;
-            }
-            if (promptStyle == null)
-            {
-                promptStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, wordWrap = true };
-                promptStyle.normal.textColor = Color.white;
-                nameStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, wordWrap = true };
-                nameStyle.normal.textColor = Color.white;
-                descriptionStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, wordWrap = true };
-                descriptionStyle.normal.textColor = new Color(.82f, .85f, .88f);
-                conditionStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleRight };
-            }
-            var part = grabber.HeldPart != null ? grabber.HeldPart : targetPart;
-            var information = part != null ? part.GetComponent<ComponentInformation>() : null;
-            if (feedback.Action.Length == 0 && feedback.Hint.Length == 0 && part == null) return;
-
-            float width = Mathf.Min(information != null ? 420 : 320, Screen.width - 24);
-            float innerWidth = width - 28;
-            float promptHeight = feedback.Action.Length > 0 ? promptStyle.CalcHeight(new GUIContent(feedback.Action), innerWidth) : 0;
-            float hintHeight = feedback.Hint.Length > 0 ? promptStyle.CalcHeight(new GUIContent(feedback.Hint), innerWidth) : 0;
-            float nameWidth = information != null ? innerWidth - 100 : innerWidth;
-            float nameHeight = part != null ? Mathf.Max(28, nameStyle.CalcHeight(new GUIContent(part.DisplayName), nameWidth)) : 0;
-            float descriptionHeight = information != null ? descriptionStyle.CalcHeight(new GUIContent(information.Description), innerWidth) : 0;
-            float height = 20 + nameHeight + descriptionHeight + promptHeight + hintHeight;
-            Rect panel = new Rect((Screen.width - width) / 2, Screen.height - height - 24, width, height);
-            GUI.color = new Color(.045f, .055f, .065f, .95f);
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
-            GUI.color = previous;
-            float y = panel.y + 10;
-            if (part != null)
-                GUI.Label(new Rect(panel.x + 14, y, nameWidth, nameHeight), part.DisplayName, nameStyle);
-            if (information != null)
-            {
-                bool working = information.Condition == ComponentCondition.Working;
-                conditionStyle.normal.textColor = working ? new Color(.6f, .92f, .7f) : new Color(1, .58f, .48f);
-                GUI.Label(new Rect(panel.xMax - 110, y, 96, 28), working ? "Working" : "Faulty", conditionStyle);
-                GUI.Label(new Rect(panel.x + 14, y + nameHeight, innerWidth, descriptionHeight), information.Description, descriptionStyle);
-            }
-            y += nameHeight + descriptionHeight;
-            if (promptHeight > 0)
-                GUI.Label(new Rect(panel.x + 14, y, innerWidth, promptHeight), feedback.Action, promptStyle);
-            if (hintHeight > 0)
-            {
-                GUI.color = BlockedColor;
-                GUI.Label(new Rect(panel.x + 14, y + promptHeight, innerWidth, hintHeight), feedback.Hint, promptStyle);
-                GUI.color = previous;
-            }
+            if (crosshair != null) crosshair.SetActive(false);
+            if (targetBrackets != null) targetBrackets.gameObject.SetActive(false);
+            if (feedbackPanel != null) feedbackPanel.SetActive(false);
         }
 
-        private void DrawTargetBrackets(Collider collider, Color color)
+        private void UpdateFeedback()
+        {
+            if (!ShowGameplayFeedback)
+            {
+                HideFeedback();
+                return;
+            }
+
+            var feedback = GetFeedback();
+            crosshair.SetActive(!grabber.IsInspecting);
+            crosshairDot.color = feedback.Accent;
+            bool highlight = !grabber.IsInspecting && feedback.Highlight && targetCollider != null;
+            if (highlight) PositionTargetBrackets(targetCollider, feedback.Accent);
+            else targetBrackets.gameObject.SetActive(false);
+
+            var part = grabber.HeldPart != null ? grabber.HeldPart : targetPart;
+            var information = part != null ? part.GetComponent<ComponentInformation>() : null;
+            bool visible = part != null || feedback.Action.Length > 0 || feedback.Hint.Length > 0;
+            feedbackPanel.SetActive(visible);
+            if (!visible) return;
+
+            partHeader.SetActive(part != null);
+            partName.text = part != null ? part.DisplayName : "";
+            bool working = information != null && information.Condition == ComponentCondition.Working;
+            partCondition.color = working ? ReadyColor : BlockedColor;
+            SetFeedbackText(partCondition, information == null ? "" : working ? "Working" : "Faulty");
+            SetFeedbackText(partDescription, information != null ? information.Description : "");
+            SetFeedbackText(actionPrompt, feedback.Action);
+            SetFeedbackText(blockedHint, feedback.Hint);
+        }
+
+        private static void SetFeedbackText(TMP_Text label, string value)
+        {
+            label.text = value;
+            label.gameObject.SetActive(!string.IsNullOrEmpty(value));
+        }
+
+        private void PositionTargetBrackets(Collider collider, Color color)
         {
             var box = collider as BoxCollider;
             Bounds bounds = box != null ? new Bounds(box.center, box.size) : collider.bounds;
@@ -298,33 +308,24 @@ namespace ComputerRepairKiosk
                     max = min + Vector2.one * 18f;
                     break;
                 }
-                var guiPoint = new Vector2(screen.x, Screen.height - screen.y);
-                min = Vector2.Min(min, guiPoint);
-                max = Vector2.Max(max, guiPoint);
+                min = Vector2.Min(min, screen);
+                max = Vector2.Max(max, screen);
             }
 
-            // Keep the corners legible on thin parts, such as RAM seen edge-on.
-            Vector2 center = (min + max) * .5f;
-            Vector2 halfSize = Vector2.Max((max - min) * .5f + Vector2.one * 5f, Vector2.one * 11f);
-            float left = Mathf.Round(Mathf.Max(8, center.x - halfSize.x));
-            float right = Mathf.Round(Mathf.Min(Screen.width - 8, center.x + halfSize.x));
-            float top = Mathf.Round(Mathf.Max(8, center.y - halfSize.y));
-            float bottom = Mathf.Round(Mathf.Min(Screen.height - 8, center.y + halfSize.y));
-            float length = Mathf.Round(Mathf.Clamp(Mathf.Min(right - left, bottom - top) * .22f, 4, 11));
-            if (right - left < 2 * length || bottom - top < 2 * length) return;
+            var canvas = (RectTransform)targetBrackets.parent;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, min, null, out Vector2 lower);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, max, null, out Vector2 upper);
+            Vector2 center = (lower + upper) * .5f;
+            Vector2 extents = Vector2.Max((upper - lower) * .5f + Vector2.one * 5f, Vector2.one * 11f);
+            lower = Vector2.Max(center - extents, canvas.rect.min + Vector2.one * 8f);
+            upper = Vector2.Min(center + extents, canvas.rect.max - Vector2.one * 8f);
+            bool inView = upper.x - lower.x >= 16f && upper.y - lower.y >= 16f;
+            targetBrackets.gameObject.SetActive(inView);
+            if (!inView) return;
 
-            GUI.color = new Color(color.r, color.g, color.b, .85f);
-            DrawCorner(left, top, length, length);
-            DrawCorner(right, top, -length, length);
-            DrawCorner(left, bottom, length, -length);
-            DrawCorner(right, bottom, -length, -length);
-        }
-
-        private static void DrawCorner(float x, float y, float horizontal, float vertical)
-        {
-            const float thickness = 2;
-            GUI.DrawTexture(new Rect(x + Mathf.Min(0, horizontal), y, Mathf.Abs(horizontal) + thickness, thickness), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(x, y + Mathf.Min(0, vertical), thickness, Mathf.Abs(vertical) + thickness), Texture2D.whiteTexture);
+            targetBrackets.anchoredPosition = (lower + upper) * .5f - canvas.rect.center;
+            targetBrackets.sizeDelta = upper - lower;
+            foreach (var corner in bracketImages) corner.color = new Color(color.r, color.g, color.b, .85f);
         }
 
     }

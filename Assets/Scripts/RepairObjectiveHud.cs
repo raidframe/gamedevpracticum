@@ -27,9 +27,9 @@ namespace ComputerRepairKiosk
             var setup = scenario != null ? scenario.ActiveSetup : null;
             bool visible = setup != null && player != null && player.ShowRepairObjective;
             panel.SetActive(visible);
+            if (setup != displayedSetup) DisplaySetup(setup);
             if (!visible) return;
 
-            if (setup != displayedSetup) DisplaySetup(setup);
             description.gameObject.SetActive(!scenario.IsComplete && description.text.Length > 0);
             foreach (var step in steps)
                 step.Item.SetComplete(scenario.IsObjectiveStepComplete(step.Definition));
@@ -46,12 +46,20 @@ namespace ComputerRepairKiosk
         private void DisplaySetup(RepairSetup setup)
         {
             displayedSetup = setup;
-            title.text = setup.Name;
-            description.text = setup.Instructions;
+            title.text = setup?.Name ?? "";
+            description.text = setup?.Instructions ?? "";
             foreach (var step in steps)
             {
                 step.Item.gameObject.SetActive(false);
                 Destroy(step.Item.gameObject);
+            }
+
+            if (setup == null)
+            {
+                steps = Array.Empty<(RepairChecklistItem, RepairSetup.ObjectiveStep)>();
+                result.text = "";
+                result.gameObject.SetActive(false);
+                return;
             }
 
             var definitions = setup.ObjectiveSteps;

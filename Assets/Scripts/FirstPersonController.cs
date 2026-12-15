@@ -54,8 +54,12 @@ namespace ComputerRepairKiosk
             if ((grabber != null && grabber.IsInspecting) ||
                 (interaction != null && (interaction.DiagnosticsOpen || interaction.DialogueOpen))) return;
 
-            if (Application.isFocused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            if (Application.isFocused && Cursor.lockState != CursorLockMode.Locked &&
+                Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
                 SetCursorCaptured(true);
+                return;
+            }
 
             Vector3 horizontalVelocity = Vector3.zero;
             if (Application.isFocused && Cursor.lockState == CursorLockMode.Locked)

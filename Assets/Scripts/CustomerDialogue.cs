@@ -58,6 +58,8 @@ namespace ComputerRepairKiosk
         private Quaternion turnTarget;
         private RectTransform canvasRect;
         private float preferredBubbleWidth;
+        private CursorLockMode dialogueCursorLock;
+        private bool dialogueCursorVisible;
 
         /// <summary>The zero-based position among valid entries, or -1 when no entry is selected.</summary>
         public int CurrentQueueIndex => queueIndex < TotalCustomers ? queueIndex : -1;
@@ -158,6 +160,8 @@ namespace ComputerRepairKiosk
 
         private void BeginDialogue(CustomerDialogueData customer, bool completion)
         {
+            dialogueCursorLock = Cursor.lockState;
+            dialogueCursorVisible = Cursor.visible;
             interaction.SetDialogueOpen(true);
             speakingCustomer = customer;
             playingCompletion = completion;
@@ -297,11 +301,10 @@ namespace ComputerRepairKiosk
             }
 
             Vector3 screenPoint = viewCamera.WorldToScreenPoint(displayPoint.TransformPoint(speakingCustomer.BubbleOffset));
-            bool visible = screenPoint.z > viewCamera.nearClipPlane;
-            if (bubble.gameObject.activeSelf != visible) bubble.gameObject.SetActive(visible);
-            if (!visible) return;
-
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 position);
+            // Keep the text visible while the camera turns toward an off-screen customer.
+            Vector2 position = new(canvas.center.x, canvas.yMax);
+            if (screenPoint.z > viewCamera.nearClipPlane)
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out position);
             float inset = width * .5f + margin;
             position.x = Mathf.Clamp(position.x, canvas.xMin + inset, canvas.xMax - inset);
             position.y = Mathf.Clamp(position.y, canvas.yMin + margin, Mathf.Max(canvas.yMin + margin, canvas.yMax - bubble.rect.height - margin));
@@ -336,8 +339,13 @@ namespace ComputerRepairKiosk
             if (bubble != null) bubble.gameObject.SetActive(false);
             RefreshWindow();
             if (interaction != null) interaction.SetDialogueOpen(false);
+            if (Application.isFocused && player != null && player.isActiveAndEnabled &&
+                interaction != null && interaction.isActiveAndEnabled)
+            {
+                Cursor.lockState = dialogueCursorLock;
+                Cursor.visible = dialogueCursorVisible;
+            }
             if (!completed) return;
-            if (Application.isFocused) FirstPersonController.SetCursorCaptured(true);
             if (wasCompletion) onCompletionDialogueFinished.Invoke(customer);
             else onDialogueCompleted.Invoke(customer);
         }
