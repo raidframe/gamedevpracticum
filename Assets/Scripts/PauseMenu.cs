@@ -45,6 +45,7 @@ namespace ComputerRepairKiosk
             previousCursorVisible = Cursor.visible;
 
             Time.timeScale = 0f;
+            AudioListener.pause = true;
             player.enabled = false;
             interaction.enabled = false;
             FirstPersonController.SetCursorCaptured(false);
@@ -76,6 +77,7 @@ namespace ComputerRepairKiosk
         {
             paused = false;
             Time.timeScale = previousTimeScale;
+            AudioListener.pause = false;
             if (panel != null) panel.SetActive(false);
             if (!restorePlayer) return;
 

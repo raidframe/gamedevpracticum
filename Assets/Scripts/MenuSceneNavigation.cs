@@ -17,6 +17,7 @@ namespace ComputerRepairKiosk
             }
 
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single);
             return true;
         }
