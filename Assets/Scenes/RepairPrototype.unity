@@ -11700,6 +11700,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.PhysicsGrabber
   view: {fileID: 1422170330}
+  sounds: {fileID: 1775801122}
   playerColliders:
   - {fileID: 1019909271}
   holdOffset: {x: 0.22, y: -0.18, z: 0.8}
@@ -14511,6 +14512,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1775801120}
   - component: {fileID: 1775801121}
+  - component: {fileID: 1775801122}
   m_Layer: 0
   m_Name: SFX
   m_TagString: Untagged
@@ -14630,6 +14632,123 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1775801122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1775801119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 226f72681aeed574db37b9d02288c9aa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.ComponentSounds
+  pickup:
+    clips:
+    - {fileID: 8300000, guid: 6fc507134f4e4824a8b2e35f5bd4ed54, type: 3}
+    - {fileID: 8300000, guid: 8d20322ccf38c8447b41c5e68b261457, type: 3}
+    volume: 0.18
+  release:
+    clips:
+    - {fileID: 8300000, guid: caba341a88bd0e7489ceb39394901097, type: 3}
+    - {fileID: 8300000, guid: 3b0d15513a9019f49ba3c228fc0ed100, type: 3}
+    volume: 0.085
+  throwSound:
+    clips:
+    - {fileID: 8300000, guid: f33c4ca38f36781458f6f2fa62046fd4, type: 3}
+    - {fileID: 8300000, guid: 7908f44e05a5bee48bc249653e29a406, type: 3}
+    - {fileID: 8300000, guid: 75e0d9633ceb89f49a91a917e75b7a92, type: 3}
+    volume: 0.075
+  detach:
+    clips:
+    - {fileID: 8300000, guid: 5346007bfbb2e514888e263f939a00a4, type: 3}
+    - {fileID: 8300000, guid: 52ef771ab20b9964ea8023612e1b1194, type: 3}
+    - {fileID: 8300000, guid: 55b9141c4b467604eabe653cb449a17c, type: 3}
+    volume: 0.215
+  install:
+    clips:
+    - {fileID: 8300000, guid: f283a4d5cef402241a27123ee10cd325, type: 3}
+    - {fileID: 8300000, guid: 8e00b7f3c0b66a345adac5b8d5298193, type: 3}
+    volume: 0.26
+  installOverrides:
+  - compatibilityId: pc.cpu
+    sound:
+      clips:
+      - {fileID: 8300000, guid: 15c965e20a5a051458cd1f91e37a514d, type: 3}
+      - {fileID: 8300000, guid: c3aa64519aa774a488cd591652883567, type: 3}
+      volume: 0.19
+  - compatibilityId: pc.gpu
+    sound:
+      clips:
+      - {fileID: 8300000, guid: 0a72d62ed41d21c4899a12fe93b8f73d, type: 3}
+      - {fileID: 8300000, guid: 70399f1cc02f1ac4c884b0a77066518e, type: 3}
+      volume: 0.245
+  - compatibilityId: pc.ram.ddr4
+    sound:
+      clips:
+      - {fileID: 8300000, guid: 48042a938b11401e883701d164cabc9c, type: 3}
+      - {fileID: 8300000, guid: ae4677e674e34101840672fac2492763, type: 3}
+      volume: 0.255
+  - compatibilityId: pc.cpu-cooler
+    sound:
+      clips:
+      - {fileID: 8300000, guid: bd949256ce4d4b128f781215d459e67d, type: 3}
+      - {fileID: 8300000, guid: 6eca7da9c23c40c49ec691f2ce207cf6, type: 3}
+      volume: 0.245
+  detachOverrides:
+  - compatibilityId: pc.ram.ddr4
+    sound:
+      clips:
+      - {fileID: 8300000, guid: dc98caf568ca40019f4e9013360cf795, type: 3}
+      - {fileID: 8300000, guid: 2e3d2f0c23684e0481fcd0a66b712108, type: 3}
+      volume: 0.215
+  - compatibilityId: pc.gpu
+    sound:
+      clips:
+      - {fileID: 8300000, guid: f8b363d2f06c45bba7b5339aa300cad7, type: 3}
+      - {fileID: 8300000, guid: f13cfd02602c44a5ace784b80f83f6ed, type: 3}
+      volume: 0.195
+  - compatibilityId: pc.motherboard
+    sound:
+      clips:
+      - {fileID: 8300000, guid: 32961d2746c14c8eaf8f96e4adea1f89, type: 3}
+      - {fileID: 8300000, guid: f17c73571b33491bbea71bbbc3dca868, type: 3}
+      volume: 0.22
+  pickupOverrides:
+  - compatibilityId: pc.motherboard
+    sound:
+      clips:
+      - {fileID: 8300000, guid: 32961d2746c14c8eaf8f96e4adea1f89, type: 3}
+      - {fileID: 8300000, guid: f17c73571b33491bbea71bbbc3dca868, type: 3}
+      volume: 0.17
+  panelCompatibilityId: case.blue-flame.side-panel
+  panelRemove:
+    clips:
+    - {fileID: 8300000, guid: 0df41e3315cc8604896dbbacbd1bb5b9, type: 3}
+    - {fileID: 8300000, guid: 174e63e339d7f324199e7feca8944f63, type: 3}
+    volume: 0.21
+  panelInstall:
+    clips:
+    - {fileID: 8300000, guid: b3bc099aa86ce7048b50b9454bf983b7, type: 3}
+    - {fileID: 8300000, guid: 249a1fbb793136943a4803c0a4917722, type: 3}
+    volume: 0.18
+  floor: {fileID: 2086019228}
+  benchImpact:
+    clips:
+    - {fileID: 8300000, guid: ff8037a661b96ad408bfee60e30a16fe, type: 3}
+    - {fileID: 8300000, guid: f95913738fe88c346a91878a56e8bf1a, type: 3}
+    volume: 0.205
+  floorImpact:
+    clips:
+    - {fileID: 8300000, guid: ec8a04376950b144199e6ccb1aa76da5, type: 3}
+    - {fileID: 8300000, guid: ac1ce16a9faa2e042958a80cc824ac51, type: 3}
+    volume: 0.225
+  panelImpact:
+    clips:
+    - {fileID: 8300000, guid: 2388ce25ef7f466289959dd681a96fcf, type: 3}
+    - {fileID: 8300000, guid: 0c8b053d7a304516a5b1c977f5ded926, type: 3}
+    volume: 0.225
 --- !u!1 &1825483942
 GameObject:
   m_ObjectHideFlags: 0

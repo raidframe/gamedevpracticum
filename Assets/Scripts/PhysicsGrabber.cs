@@ -5,6 +5,7 @@ namespace ComputerRepairKiosk
     public sealed class PhysicsGrabber : MonoBehaviour
     {
         [SerializeField] private Transform view;
+        [SerializeField] private ComponentSounds sounds;
         [SerializeField] private Collider[] playerColliders;
         [SerializeField] private Vector3 holdOffset = new Vector3(0.22f, -0.18f, 0.8f);
         [SerializeField, Min(1)] private float positionGain = 12f;
@@ -18,22 +19,35 @@ namespace ComputerRepairKiosk
 
         public bool TryPickUp(PhysicalPart part)
         {
-            if (view == null || HeldPart != null || part == null || !part.TryPickUp(playerColliders)) return false;
+            if (view == null || HeldPart != null || part == null) return false;
+            bool mounted = part.Socket != null;
+            if (!part.TryPickUp(playerColliders)) return false;
             HeldPart = part;
             heldRotation = Quaternion.Inverse(view.rotation) * part.transform.rotation;
+            if (sounds != null) sounds.Grab(part, mounted);
             return true;
         }
 
-        public void Drop(bool throwForward)
+        public void Drop(bool throwForward) => Release(throwForward, sounds);
+
+        internal void DropSilently() => Release(false, null);
+
+        private void Release(bool throwForward, ComponentSounds audio)
         {
             if (HeldPart == null || IsInspecting) return;
-            HeldPart.Release(throwForward && view != null ? view.forward * throwSpeed : Vector3.zero);
+            bool thrown = throwForward && view != null && throwSpeed > 0;
+            if (HeldPart.IsHeld)
+            {
+                HeldPart.Release(thrown ? view.forward * throwSpeed : Vector3.zero, audio);
+                if (audio != null) audio.Release(thrown);
+            }
             HeldPart = null;
         }
 
         public bool TryInstall(PartSocket socket)
         {
             if (HeldPart == null || socket == null || !socket.TryInstall(HeldPart)) return false;
+            if (sounds != null) sounds.Install(HeldPart);
             HeldPart = null;
             return true;
         }
@@ -44,7 +58,7 @@ namespace ComputerRepairKiosk
             if (!HeldPart.isActiveAndEnabled || !HeldPart.IsHeld || view == null)
             {
                 HeldPart.EndInspection();
-                Drop(false);
+                DropSilently();
                 return;
             }
             if (IsInspecting) return;
@@ -70,7 +84,7 @@ namespace ComputerRepairKiosk
         private void OnDisable()
         {
             if (HeldPart != null) HeldPart.EndInspection();
-            Drop(false);
+            DropSilently();
         }
     }
 }

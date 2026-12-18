@@ -266,7 +266,7 @@ namespace ComputerRepairKiosk
             var heldPart = playerGrabber != null ? playerGrabber.HeldPart : null;
             if (heldPart == null || !initialParts.ContainsKey(heldPart)) return;
             heldPart.EndInspection();
-            playerGrabber.Drop(false);
+            playerGrabber.DropSilently();
         }
 
         private void ClearScenarioResults()

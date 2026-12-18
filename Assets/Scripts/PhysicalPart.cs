@@ -12,6 +12,8 @@ namespace ComputerRepairKiosk
         private Collider[] ignoredPlayerColliders;
         private Collider[] removalColliders;
         private ComponentInspection inspection;
+        private ComponentSounds impactSounds;
+        private float nextImpactTime;
         public string DisplayName => displayName;
         public string CompatibilityId => compatibilityId;
         public PartSocket Socket { get; private set; }
@@ -43,6 +45,7 @@ namespace ComputerRepairKiosk
             transform.SetParent(null, true);
             Socket = null;
             IsHeld = true;
+            impactSounds = null;
             Body.isKinematic = false;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Body.useGravity = false;
@@ -54,13 +57,26 @@ namespace ComputerRepairKiosk
             return true;
         }
 
-        public void Release(Vector3 velocity)
+        public void Release(Vector3 velocity) => Release(velocity, null);
+
+        internal void Release(Vector3 velocity, ComponentSounds sounds)
         {
             if (!IsHeld || IsInspecting) return;
+            impactSounds = sounds;
+            nextImpactTime = 0;
             IsHeld = false;
             Body.useGravity = true;
             Body.linearVelocity = velocity;
             // Restore player collisions after separation, avoiding a kick when dropped.
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (impactSounds == null || Time.time < nextImpactTime || collision.contactCount == 0) return;
+            float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, collision.GetContact(0).normal));
+            if (speed < 0.65f) return;
+            nextImpactTime = Time.time + 0.2f;
+            impactSounds.Impact(this, collision.collider, speed);
         }
 
         internal bool TryBeginInspection(Camera view)
@@ -81,6 +97,7 @@ namespace ComputerRepairKiosk
 
         internal void Seat(PartSocket socket, Transform anchor)
         {
+            impactSounds = null;
             IsHeld = false;
             Socket = socket;
             if (!Body.isKinematic)
@@ -111,6 +128,7 @@ namespace ComputerRepairKiosk
 
         internal void PlaceLooseForSetup(Transform parent, Vector3 localPosition, Quaternion localRotation)
         {
+            impactSounds = null;
             UnseatForSetup();
             transform.SetParent(parent, true);
             transform.SetLocalPositionAndRotation(localPosition, localRotation);
@@ -188,6 +206,7 @@ namespace ComputerRepairKiosk
 
         private void OnDisable()
         {
+            impactSounds = null;
             EndInspection();
             if (IsHeld) Release(Vector3.zero);
             RestorePlayerCollisions();
