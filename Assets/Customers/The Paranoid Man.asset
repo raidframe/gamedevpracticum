@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
   characterName: The Paranoid Man
   portrait: {fileID: 21300000, guid: 896fbe0144b24e96a11fd223ab03381e, type: 3}
+  mumbles:
+  - {fileID: 8300000, guid: e86f49cc49174f1f9ccafe85004e665b, type: 3}
+  - {fileID: 8300000, guid: f4e9079d842443c59afac1d851ca6412, type: 3}
+  - {fileID: 8300000, guid: 629a27b28f6a4bd99c3bf03750bf46c0, type: 3}
+  - {fileID: 8300000, guid: 8893d534c8bb484aa0036a8229c2b955, type: 3}
+  voiceVolume: 0.17
   introductoryLines:
   - text: Hey... are there any cameras in here?
     expression: {fileID: 0}

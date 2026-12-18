@@ -15,10 +15,12 @@ namespace ComputerRepairKiosk
 
         internal void SetCaption(string caption) => label.text = caption;
 
-        internal void SetComplete(bool complete)
+        internal bool SetComplete(bool complete)
         {
+            bool justCompleted = complete && statusIcon.sprite == pendingIcon;
             statusIcon.sprite = complete ? completeIcon : pendingIcon;
             statusIcon.color = complete ? completeColor : pendingColor;
+            return justCompleted;
         }
     }
 }

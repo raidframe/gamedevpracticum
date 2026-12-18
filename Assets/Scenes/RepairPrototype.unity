@@ -2972,6 +2972,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03a21da707344449947aec5851fa2d9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.RepairObjectiveHud
+  sounds: {fileID: 825534000}
   scenario: {fileID: 265861012}
   player: {fileID: 1422170334}
   panel: {fileID: 585044369}
@@ -3243,6 +3244,7 @@ GameObject:
   m_Component:
   - component: {fileID: 663927721}
   - component: {fileID: 663927720}
+  - component: {fileID: 825534001}
   m_Layer: 0
   m_Name: Customer Dialogue
   m_TagString: Untagged
@@ -3269,6 +3271,7 @@ MonoBehaviour:
   displayPoint: {fileID: 870172101}
   portrait: {fileID: 730879710}
   customerTarget: {fileID: 870172002}
+  voice: {fileID: 825534001}
   cameraTurnSeconds: 0.45
   bubble: {fileID: 224732541}
   speaker: {fileID: 224732540}
@@ -4101,6 +4104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a9c5e1dcafc4a0ba866b234ed220877, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.ShiftCompletionScreen
+  sounds: {fileID: 825534000}
   customerDialogue: {fileID: 663927720}
   player: {fileID: 1019909270}
   interaction: {fileID: 1422170334}
@@ -4659,6 +4663,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 825534000}
+        m_TargetAssemblyTypeName: ComputerRepairKiosk.UiSounds, Assembly-CSharp
+        m_MethodName: Click
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 770201005}
         m_TargetAssemblyTypeName: ComputerRepairKiosk.ShiftCompletionScreen, Assembly-CSharp
         m_MethodName: Restart
@@ -4929,6 +4945,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 825534000}
+        m_TargetAssemblyTypeName: ComputerRepairKiosk.UiSounds, Assembly-CSharp
+        m_MethodName: Click
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 770201005}
         m_TargetAssemblyTypeName: ComputerRepairKiosk.ShiftCompletionScreen, Assembly-CSharp
         m_MethodName: ReturnToMainMenu
@@ -5090,6 +5118,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 830360fc646044bfa5c974a36edd8b2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.PauseMenu
+  sounds: {fileID: 825534000}
   panel: {fileID: 770202010}
   resumeButton: {fileID: 770202054}
   player: {fileID: 1019909270}
@@ -5780,6 +5809,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 825534000}
+        m_TargetAssemblyTypeName: ComputerRepairKiosk.UiSounds, Assembly-CSharp
+        m_MethodName: Click
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 770202005}
         m_TargetAssemblyTypeName: ComputerRepairKiosk.PauseMenu, Assembly-CSharp
         m_MethodName: Restart
@@ -6050,6 +6091,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
+      - m_Target: {fileID: 825534000}
+        m_TargetAssemblyTypeName: ComputerRepairKiosk.UiSounds, Assembly-CSharp
+        m_MethodName: Click
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
       - m_Target: {fileID: 770202005}
         m_TargetAssemblyTypeName: ComputerRepairKiosk.PauseMenu, Assembly-CSharp
         m_MethodName: ReturnToMainMenu
@@ -9837,6 +9890,7 @@ GameObject:
   m_Component:
   - component: {fileID: 825533995}
   - component: {fileID: 825533996}
+  - component: {fileID: 825534000}
   m_Layer: 0
   m_Name: UI
   m_TagString: Untagged
@@ -9872,7 +9926,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.145
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -18739,6 +18793,119 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -4395893103218671587, guid: 1f671b89330e47379bb353ce3699e2f2, type: 3}
+--- !u!82 &825534001
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663927719}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 5078559702204682396, guid: a3cc8e15dda28c1458dcf71a0d588967, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &825534000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 825533994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c51f2f39bbe407eb9c2bf3bef5bc218, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.UiSounds
+  button: {fileID: 8300000, guid: 6d029b69f5f94d18be13c72a3e707419, type: 3}
+  open: {fileID: 8300000, guid: f255a5c279d243ce901d0b4ddb581912, type: 3}
+  close: {fileID: 8300000, guid: f72d366a80194a81ac0ed907522aba11, type: 3}
+  objective: {fileID: 8300000, guid: 13ea4a0eaa6d4b158e6be6b12bc9d29d, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

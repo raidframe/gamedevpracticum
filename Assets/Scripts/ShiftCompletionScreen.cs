@@ -10,6 +10,7 @@ namespace ComputerRepairKiosk
         [SerializeField] private FirstPersonController player;
         [SerializeField] private PlayerInteraction interaction;
         [SerializeField] private GameObject panel;
+        [SerializeField] private UiSounds sounds;
         [SerializeField, Tooltip("Use {0} in the text for the completed job count.")]
         private TMP_Text completedJobs;
         [SerializeField] private Button restartButton;
@@ -34,6 +35,7 @@ namespace ComputerRepairKiosk
             interaction.enabled = false;
             FirstPersonController.SetCursorCaptured(false);
             panel.SetActive(true);
+            if (sounds != null) sounds.Open();
             restartButton.Select();
         }
 

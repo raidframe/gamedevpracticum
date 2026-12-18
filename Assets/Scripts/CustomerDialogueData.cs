@@ -10,6 +10,10 @@ namespace ComputerRepairKiosk
         [SerializeField] private string characterName;
         [SerializeField] private Sprite portrait;
 
+        [Header("Voice")]
+        [SerializeField] private AudioClip[] mumbles = Array.Empty<AudioClip>();
+        [SerializeField, Range(0, 1)] private float voiceVolume = .2f;
+
         [Header("Dialogue")]
         [SerializeField, FormerlySerializedAs("lines")]
         private DialogueLine[] introductoryLines = Array.Empty<DialogueLine>();
@@ -27,6 +31,19 @@ namespace ComputerRepairKiosk
 
         public string CharacterName => characterName;
         public Sprite Portrait => portrait;
+        public float VoiceVolume => voiceVolume;
+
+        internal AudioClip PickMumble(AudioClip previous)
+        {
+            if (mumbles == null || mumbles.Length == 0) return null;
+            int index = UnityEngine.Random.Range(0, mumbles.Length);
+            for (int i = 0; i < mumbles.Length; i++)
+            {
+                var clip = mumbles[(index + i) % mumbles.Length];
+                if (clip != null && clip != previous) return clip;
+            }
+            return Array.Find(mumbles, clip => clip != null);
+        }
         public int LineCount => introductoryLines.Length;
         public int CompletionLineCount => completionLines.Length;
         public Vector3 PortraitOffset => portraitOffset;

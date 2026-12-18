@@ -8,6 +8,12 @@ namespace ComputerRepairKiosk
         private string gameplayScenePath = "Assets/Scenes/RepairPrototype.unity";
 
         private bool loadingGameplay;
+        [SerializeField] private UiSounds sounds;
+
+        private void Start()
+        {
+            if (sounds != null) sounds.Open();
+        }
 
         private void Awake()
         {

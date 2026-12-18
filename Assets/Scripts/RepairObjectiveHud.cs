@@ -8,6 +8,7 @@ namespace ComputerRepairKiosk
     public sealed class RepairObjectiveHud : MonoBehaviour
     {
         [SerializeField] private RepairScenario scenario;
+        [SerializeField] private UiSounds sounds;
         [SerializeField] private PlayerInteraction player;
         [SerializeField] private GameObject panel;
         [SerializeField] private TMP_Text title;
@@ -31,8 +32,10 @@ namespace ComputerRepairKiosk
             if (!visible) return;
 
             description.gameObject.SetActive(!scenario.IsComplete && description.text.Length > 0);
+            bool completedStep = false;
             foreach (var step in steps)
-                step.Item.SetComplete(scenario.IsObjectiveStepComplete(step.Definition));
+                completedStep |= step.Item.SetComplete(scenario.IsObjectiveStepComplete(step.Definition));
+            if (completedStep && sounds != null) sounds.CompleteStep();
             result.text = scenario.ResultMessage;
             result.color = scenario.IsComplete ? successColor : warningColor;
             result.gameObject.SetActive(result.text.Length > 0);
@@ -69,6 +72,7 @@ namespace ComputerRepairKiosk
                 var step = definitions[i];
                 var item = Instantiate(checklistItemPrefab, checklist);
                 item.SetCaption(step.Description);
+                item.SetComplete(scenario.IsObjectiveStepComplete(step));
                 steps[i] = (item, step);
             }
         }

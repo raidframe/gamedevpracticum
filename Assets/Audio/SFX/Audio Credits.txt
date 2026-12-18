@@ -61,3 +61,45 @@ alegemaate - https://freesound.org/people/alegemaate/sounds/667271/
 Throw 1.wav (0.105-0.348)
 Throw 2.wav (0.587-0.812)
 Throw 3.wav (0.733-0.976)
+
+Customer voices and interface feedback
+
+These Freesound recordings are also CC0 1.0 Universal. Commercial game use,
+editing and repository redistribution are permitted. No attribution required.
+https://creativecommons.org/publicdomain/zero/1.0/
+Paths below are relative to Assets/Audio. HQ MP3 previews were cut, filtered,
+resampled, level adjusted and faded. Times are in seconds, followed by speed.
+
+dynamique - https://freesound.org/people/dynamique/sounds/536967/
+Voices/Businessman 1.wav (2.29-3.89, 1.2x)
+Voices/Businessman 2.wav (6.82-7.79, 1.2x)
+Voices/Businessman 3.wav (11.87-13.27, 1.2x)
+Voices/Businessman 4.wav (19.94-21.26, 1.22x)
+
+Grandma - natural nonverbal vocalizations, original pitch and speed
+cmilo1269 - https://freesound.org/people/cmilo1269/sounds/491955/
+Voices/Grandma 1.wav (0.262-1.02, 1x)
+miguelab1998 - https://freesound.org/people/miguelab1998/sounds/408594/
+Voices/Grandma 2.wav (0.426-1.043, 1x)
+esperar - https://freesound.org/people/esperar/sounds/170768/
+Voices/Grandma 3.wav (0.045-0.706, 1x)
+esperar - https://freesound.org/people/esperar/sounds/170766/
+Voices/Grandma 4.wav (18.574-19.386, 1x)
+
+SilentStrikeZ - https://freesound.org/people/SilentStrikeZ/sounds/389642/
+Voices/Paranoid 1.wav (1.1-2.12, 1.07x)
+Voices/Paranoid 2.wav (2.21-3.08, 1.08x)
+Voices/Paranoid 3.wav (5.08-5.92, 1.04x)
+Voices/Paranoid 4.wav (12-12.79, 1.07x)
+
+qubodup - https://freesound.org/people/qubodup/sounds/159696/
+UI/Button.wav (5.297-5.45, 1.1x)
+
+Creature SH - https://freesound.org/people/Creature%20SH/sounds/441349/
+UI/Menu Open.wav (3.89-4.226, 0.94x)
+
+cookies+policy - https://freesound.org/people/cookies%2Bpolicy/sounds/556636/
+UI/Menu Close.wav (0.451-0.604, 0.94x)
+
+justamudkip - https://freesound.org/people/justamudkip/sounds/840869/
+UI/Objective.wav (0.267-0.592, 1.15x)

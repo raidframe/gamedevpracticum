@@ -17,6 +17,8 @@ namespace ComputerRepairKiosk
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Transform displayPoint;
         [SerializeField] private SpriteRenderer portrait;
+        [SerializeField] private AudioSource voice;
+        private float nextMumbleTime;
         [SerializeField, FormerlySerializedAs("returningCustomerTarget"), Tooltip("Talk trigger for the service window.")]
         private Collider customerTarget;
         [SerializeField, Min(0f)] private float cameraTurnSeconds = .45f;
@@ -274,8 +276,21 @@ namespace ComputerRepairKiosk
             PositionBubble();
         }
 
+        private void PlayLineVoice()
+        {
+            if (voice == null || speakingCustomer == null) return;
+            voice.Stop();
+            if (lineIndex > 0 && Time.unscaledTime < nextMumbleTime) return;
+            voice.clip = speakingCustomer.PickMumble(voice.clip);
+            if (voice.clip == null) return;
+            voice.volume = speakingCustomer.VoiceVolume * .75f;
+            voice.Play();
+            nextMumbleTime = Time.unscaledTime + voice.clip.length + .45f;
+        }
+
         private void ShowLine()
         {
+            PlayLineVoice();
             var line = playingCompletion ? speakingCustomer.GetCompletionLine(lineIndex) : speakingCustomer.GetLine(lineIndex);
             SetPortraitSprite(speakingCustomer, line.Expression != null ? line.Expression : speakingCustomer.Portrait);
             dialogue.text = line.Text;
@@ -325,6 +340,7 @@ namespace ComputerRepairKiosk
         private void EndDialogue(bool completed)
         {
             if (speakingCustomer == null) return;
+            if (voice != null) voice.Stop();
 
             CustomerDialogueData customer = speakingCustomer;
             bool wasCompletion = playingCompletion;

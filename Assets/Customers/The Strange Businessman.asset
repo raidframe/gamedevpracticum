@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
   characterName: The Strange Businessman
   portrait: {fileID: 21300000, guid: b722d0ad4d8a471083dae9ea13ed4243, type: 3}
+  mumbles:
+  - {fileID: 8300000, guid: 690a90d60a064518a0dfd81b8f2f6814, type: 3}
+  - {fileID: 8300000, guid: 92adc7519b6947c68ef2e4a627654a53, type: 3}
+  - {fileID: 8300000, guid: f99f3723b92145ae8d1806a8592ac050, type: 3}
+  - {fileID: 8300000, guid: b2631dd2179e4e4ebdc4799f1d22cefc, type: 3}
+  voiceVolume: 0.22
   introductoryLines:
   - text: Good afternoon. I require your technical expertise.
     expression: {fileID: 0}

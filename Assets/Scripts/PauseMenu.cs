@@ -9,6 +9,7 @@ namespace ComputerRepairKiosk
     public sealed class PauseMenu : MonoBehaviour
     {
         [SerializeField] private GameObject panel;
+        [SerializeField] private UiSounds sounds;
         [SerializeField] private Button resumeButton;
         [SerializeField] private FirstPersonController player;
         [SerializeField] private PlayerInteraction interaction;
@@ -31,7 +32,11 @@ namespace ComputerRepairKiosk
             if (loadingScene || customerDialogue.IsShiftCompleted || Keyboard.current?.escapeKey.wasPressedThisFrame != true)
                 return;
 
-            if (paused) Resume();
+            if (paused)
+            {
+                Close(true);
+                if (sounds != null) sounds.Close();
+            }
             else if (!interaction.DialogueOpen && !interaction.DiagnosticsOpen && !grabber.IsInspecting) Open();
         }
 
@@ -50,12 +55,15 @@ namespace ComputerRepairKiosk
             interaction.enabled = false;
             FirstPersonController.SetCursorCaptured(false);
             panel.SetActive(true);
+            if (sounds != null) sounds.Open();
             resumeButton.Select();
         }
 
         public void Resume()
         {
-            if (paused && !loadingScene && !customerDialogue.IsShiftCompleted) Close(true);
+            if (!paused || loadingScene || customerDialogue.IsShiftCompleted) return;
+            Close(true);
+            if (sounds != null) sounds.Click();
         }
 
         public void CloseForShiftCompletion()

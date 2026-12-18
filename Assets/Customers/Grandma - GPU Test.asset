@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerRepairKiosk.CustomerDialogueData
   characterName: Grandma
   portrait: {fileID: 21300000, guid: 025423c7b7db06b4ea4251909b5362c3, type: 3}
+  mumbles:
+  - {fileID: 8300000, guid: 5e5eb32ca0054ba482fd09ea244f8d29, type: 3}
+  - {fileID: 8300000, guid: 2118a363379648c1aa683cff2912f116, type: 3}
+  - {fileID: 8300000, guid: cb906194df3d4389b19919cd29a5658a, type: 3}
+  - {fileID: 8300000, guid: 57b0828a3fe74593a463550d95b00a31, type: 3}
+  voiceVolume: 0.205
   introductoryLines:
   - text: Hello again, dear. This computer turns on, but the screen stays dark. Could you take a look?
     expression: {fileID: 0}
